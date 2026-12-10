@@ -643,10 +643,10 @@ function GraphExplorer({
       // elle évite l’empilement de 12 cartes dans une seule colonne.
       const typePosition = compactTypes.indexOf(item.type);
       const x = useCompactLayout
-        ? 70 + typePosition * 620 + (idx % 3) * 185
+        ? 70 + typePosition * 620 + (idx % 3) * 185 + (Math.floor(idx / 3) % 2) * 34
         : 80 + (columnIndex[item.type] ?? 3) * 270;
       const y = useCompactLayout
-        ? 70 + Math.floor(idx / 3) * 150
+        ? 70 + Math.floor(idx / 3) * 150 + ((idx * 17) % 3) * 8
         : 70 + idx * 112;
 
       const bonusSize = Math.min((degree[item.id] ?? 1) * 3, 26);
@@ -664,24 +664,27 @@ function GraphExplorer({
           kind: item.type,
         },
         style: {
-          width: diameter,
-          height: diameter,
-          borderRadius: "50%",
-          border: isSelected ? "4px solid #1d4ed8" : `3px solid ${style.border}`,
-          background: style.bg,
-          color: style.text,
+          width: useCompactLayout ? 154 : diameter,
+          height: useCompactLayout ? 54 : diameter,
+          borderRadius: useCompactLayout ? "10px" : "50%",
+          border: isSelected ? "2px solid #1d4ed8" : `1px solid ${style.border}`,
+          borderLeft: useCompactLayout ? `5px solid ${style.bg}` : undefined,
+          background: useCompactLayout ? "#ffffff" : style.bg,
+          color: useCompactLayout ? "#1f3552" : style.text,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           textAlign: "center",
-          padding: "10px",
-          fontSize: diameter > 105 ? 11 : 10,
+          padding: useCompactLayout ? "8px 10px" : "10px",
+          fontSize: useCompactLayout ? 10 : diameter > 105 ? 11 : 10,
           fontWeight: 700,
           lineHeight: 1.2,
           opacity: isDimmed ? 0.2 : 1,
           boxShadow: isSelected
             ? "0 0 0 8px rgba(53, 116, 215, 0.25), 0 12px 28px rgba(16, 29, 49, 0.35)"
-            : "0 8px 20px rgba(16, 29, 49, 0.16)",
+            : useCompactLayout
+              ? "0 5px 14px rgba(16, 29, 49, 0.12)"
+              : "0 8px 20px rgba(16, 29, 49, 0.16)",
           transition: "opacity 0.2s ease, box-shadow 0.2s ease",
         },
       };
@@ -742,9 +745,15 @@ function GraphExplorer({
       <SectionHeading
         eyebrow="EXPLORATION DES CONNAISSANCES"
         title="Graphe de connaissances"
-        description="Parcourez les entités et découvrez les relations enregistrées dans CivilGraph."
+        description="Explorez une projection vivante de votre base Relate : sélectionnez une entité, suivez ses liens et inspectez ses propriétés."
         action={<span className="data-badge"><span className="tiny-dot online" /> Données en direct</span>}
       />
+
+      <div className="graph-querybar">
+        <span className="query-engine">relate · lecture seule</span>
+        <code>MATCH (p:Pathology)-[r]-(x) RETURN p, r, x</code>
+        <span className="query-status"><span className="tiny-dot online" /> projection active</span>
+      </div>
 
       <div className="graph-toolbar">
         <div className="graph-filters">

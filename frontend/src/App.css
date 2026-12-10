@@ -282,17 +282,18 @@
   background: transparent;
 }
 
-/* Nœuds circulaires façon Neo4j Bloom / Relate-Ideas */
+/* Nœuds compacts façon canvas Relate : le graphe porte l’information,
+   les cartes restent discrètes pour laisser respirer les relations. */
 .graph-canvas .react-flow__node {
-  border-radius: 50% !important;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   font-family: Manrope, sans-serif;
   font-weight: 700;
-  color: #ffffff;
-  border: 3px solid #ffffff;
+  color: #1f3552;
+  border: 1px solid #dbe5ef;
   box-shadow: 0 6px 18px #101d311f;
   transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
   padding: 8px;
@@ -300,8 +301,8 @@
 }
 
 .graph-canvas .react-flow__node:hover {
-  transform: scale(1.12);
-  box-shadow: 0 10px 26px #101d3138, 0 0 0 5px #3574d730;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 10px 26px #101d3138, 0 0 0 4px #3574d730;
   z-index: 20 !important;
 }
 
@@ -362,6 +363,48 @@
 .scientific-warning { box-shadow: inset 3px 0 #d59b51; }
 .error-banner { box-shadow: 0 8px 20px rgba(159, 78, 58, .06); }
 
+.graph-querybar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border: 1px solid #dfe7ef;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #6b7d92;
+  box-shadow: 0 3px 12px rgba(34, 58, 91, .04);
+}
+.query-engine {
+  padding-right: 10px;
+  border-right: 1px solid #dbe4ee;
+  color: #3b6da5;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.graph-querybar code {
+  overflow: hidden;
+  color: #425a75;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.query-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: #5f8b78;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 @media (max-width: 900px) {
   .dashboard-grid, .pathologies-layout { grid-template-columns: 1fr; }
   .pathology-detail { position: static; }
@@ -374,6 +417,9 @@
   .graph-toolbar { display: grid; }
   .graph-summary { margin-left: 0; order: 3; }
   .graph-search { width: 100%; min-width: 0; }
+  .graph-querybar { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .query-engine { padding: 0 0 5px; border-right: 0; border-bottom: 1px solid #dbe4ee; }
+  .query-status { margin-left: 0; }
   .graph-canvas { height: 500px; }
   .graph-legend { gap: 10px; }
   .hero-panel::after { display: none; }
