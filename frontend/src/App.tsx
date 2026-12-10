@@ -667,14 +667,17 @@ function GraphExplorer({
           `${node.name} ${node.type} ${node.description ?? ""} ${node.category ?? ""}`
             .toLocaleLowerCase("fr").includes(term))
       : candidates;
-    const ids = new Set(matched.map((node) => node.id));
+    const matchedIds = new Set(matched.map((node) => node.id));
+    const visibleIds = new Set(matchedIds);
     if (term) {
+      // Add exactly one hop around search matches. Do not expand recursively:
+      // the previous in-place set mutation made results depend on edge ordering.
       for (const edge of graph.relationships) {
-        if (ids.has(edge.source)) ids.add(edge.target);
-        if (ids.has(edge.target)) ids.add(edge.source);
+        if (matchedIds.has(edge.source)) visibleIds.add(edge.target);
+        if (matchedIds.has(edge.target)) visibleIds.add(edge.source);
       }
     }
-    const nodes = graph.nodes.filter((node) => ids.has(node.id));
+    const nodes = graph.nodes.filter((node) => visibleIds.has(node.id));
     const nodeIds = new Set(nodes.map((node) => node.id));
     const edges = graph.relationships.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
     return { nodes, edges };
@@ -691,10 +694,11 @@ function GraphExplorer({
     const position = positions.get(item.id) ?? { x: 0, y: 0 };
     const isSelected = selectedNode?.id === item.id;
     const isPath = pathIds.has(item.id);
-    const isDimmed = (selectedNode !== null && !isSelected && !visibleGraph.edges.some((edge) =>
-      (edge.source === selectedNode.id && edge.target === item.id) ||
-      (edge.target === selectedNode.id && edge.source === item.id))) ||
-      (activePath.length > 0 && !isPath);
+    const isDimmed = activePath.length > 0
+      ? !isPath
+      : selectedNode !== null && !isSelected && !visibleGraph.edges.some((edge) =>
+          (edge.source === selectedNode.id && edge.target === item.id) ||
+          (edge.target === selectedNode.id && edge.source === item.id));
     return {
       id: item.id,
       position,
@@ -724,8 +728,7 @@ function GraphExplorer({
     const relation = RELATION_INFO[edge.type] ?? { label: edge.type, color: "#7890ae" };
     const onPath = activePath.length > 1 &&
       activePath.some((id, pathIndex) => pathIndex < activePath.length - 1 &&
-        ((id === edge.source && activePath[pathIndex + 1] === edge.target) ||
-         (id === edge.target && activePath[pathIndex + 1] === edge.source)));
+        (id === edge.source && activePath[pathIndex + 1] === edge.target));
     const connected = selectedNode && (edge.source === selectedNode.id || edge.target === selectedNode.id);
     return {
       id: `${edge.source}-${edge.type}-${edge.target}-${index}`,
@@ -750,15 +753,19 @@ function GraphExplorer({
   const findPath = () => {
     if (!graph || !pathStart || !pathEnd || pathStart === pathEnd) return;
     setPathMessage("");
+    // Relations are directed in the knowledge model. The explorer follows
+    // source -> target and never invents a reverse edge.
     const adjacency = new Map<string, string[]>();
     for (const edge of graph.relationships) {
-      adjacency.set(edge.source, [...(adjacency.get(edge.source) ?? []), edge.target]);
-      adjacency.set(edge.target, [...(adjacency.get(edge.target) ?? []), edge.source]);
+      const outgoing = adjacency.get(edge.source) ?? [];
+      outgoing.push(edge.target);
+      adjacency.set(edge.source, outgoing);
     }
     const queue = [pathStart];
+    let queueIndex = 0;
     const previous = new Map<string, string | null>([[pathStart, null]]);
-    while (queue.length) {
-      const current = queue.shift()!;
+    while (queueIndex < queue.length) {
+      const current = queue[queueIndex++];
       if (current === pathEnd) break;
       for (const next of adjacency.get(current) ?? []) {
         if (!previous.has(next)) {
@@ -769,7 +776,7 @@ function GraphExplorer({
     }
     if (!previous.has(pathEnd)) {
       setActivePath([]);
-      setPathMessage("Aucun chemin n'existe entre ces deux entités dans les relations actuellement enregistrées.");
+      setPathMessage("Aucun chemin orienté n'existe entre ces deux entités dans les relations actuellement enregistrées.");
       return;
     }
     const result: string[] = [];
@@ -778,10 +785,25 @@ function GraphExplorer({
       result.unshift(cursor);
       cursor = previous.get(cursor) ?? null;
     }
+    setFilter("all");
+    setSearch("");
     setActivePath(result);
     const first = graph.nodes.find((node) => node.id === pathStart) ?? null;
     onSelectNode(first);
   };
+
+  const activePathDescription = useMemo(() => {
+    if (!graph || activePath.length === 0) return "";
+    return activePath.map((id, index) => {
+      const nodeName = graph.nodes.find((node) => node.id === id)?.name ?? id;
+      if (index === activePath.length - 1) return nodeName;
+      const nextId = activePath[index + 1];
+      const edge = graph.relationships.find((item) => item.source === id && item.target === nextId);
+      const relation = edge ? (RELATION_INFO[edge.type]?.label ?? edge.type) : "relation";
+      const nextName = graph.nodes.find((node) => node.id === nextId)?.name ?? nextId;
+      return `${nodeName} —[${relation}]→ ${nextName}`;
+    }).join(" · ");
+  }, [graph, activePath]);
 
   const filters: { value: GraphFilter; label: string }[] = [
     { value: "all", label: "Tout le réseau" },
@@ -829,12 +851,12 @@ function GraphExplorer({
           {(graph?.nodes ?? []).map((node) => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
         <button className="path-run" onClick={findPath} disabled={!pathStart || !pathEnd || pathStart === pathEnd}>Tracer le chemin</button>
-        {activePath.length > 0 && <button className="path-clear" onClick={() => setActivePath([])}>Effacer</button>}
+        {activePath.length > 0 && <button className="path-clear" onClick={() => { setActivePath([]); setPathMessage(""); }}>Effacer</button>}
       </div>
 
       {pathMessage && <div className="path-message" role="status">{pathMessage}</div>}
       {activePath.length > 0 && <div className="path-message path-success" role="status">
-        Chemin trouvé : {activePath.map((id) => graph?.nodes.find((node) => node.id === id)?.name ?? id).join(" → ")}
+        Chemin trouvé : {activePathDescription}
       </div>}
       <div className="neural-stats">
         <span><strong>{visibleGraph.nodes.length}</strong> entités visibles</span>
