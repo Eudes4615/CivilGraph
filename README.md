@@ -66,3 +66,17 @@ Le backend ne propose pas de route d'execution Cypher libre.
 Les requetes utilisees sont definies dans le code.
 Le fichier d'authentification Relate et le fichier `.env` ne doivent
 jamais etre publies sur GitHub.
+
+## Explorateur Neural (branche de développement)
+
+La branche `feat/civilgraph-neural-explorer` introduit une première version de l'explorateur hybride sombre :
+
+- disposition déterministe des communautés par forces d'attraction, de répulsion et d'ancrage ;
+- recherche avec conservation du voisinage direct, sans expansion récursive ;
+- calcul du plus court chemin orienté en respectant le sens des relations ;
+- inspecteur contextuel et filtres par famille ;
+- tests automatisés des algorithmes du graphe.
+
+Pour installer et lancer l'interface, consulter [frontend/README.md](frontend/README.md).
+
+Le layout est calculé côté client. Cette branche ne modifie pas la base Relate et ne prétend pas valider les associations scientifiques existantes.
