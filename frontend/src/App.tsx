@@ -558,6 +558,82 @@ function Dashboard({
   );
 }
 
+type Point = { x: number; y: number };
+
+function computeHybridLayout(nodes: GraphItem[], relationships: GraphEdge[]): Map<string, Point> {
+  const anchors: Record<string, Point> = {
+    Pathology: { x: 0, y: 0 },
+    Cause: { x: -520, y: -30 },
+    DiagnosticMethod: { x: 500, y: -40 },
+    RepairSolution: { x: 40, y: 470 },
+    Project: { x: -420, y: 430 },
+    Module: { x: 420, y: 420 },
+  };
+  const points = nodes.map((node, index) => {
+    const anchor = anchors[node.type] ?? { x: 0, y: 0 };
+    const angle = index * 2.399963229728653;
+    const radius = 75 + Math.sqrt(index + 1) * 34;
+    return {
+      id: node.id,
+      type: node.type,
+      x: anchor.x + Math.cos(angle) * radius,
+      y: anchor.y + Math.sin(angle) * radius,
+      vx: 0,
+      vy: 0,
+    };
+  });
+  const byId = new Map(points.map((point) => [point.id, point]));
+  const links = relationships
+    .map((link) => [byId.get(link.source), byId.get(link.target)] as const)
+    .filter((pair): pair is readonly [typeof points[number], typeof points[number]] => Boolean(pair[0] && pair[1]));
+
+  // Deterministic force layout: links attract, nodes repel, communities stay near their anchors.
+  for (let tick = 0; tick < 190; tick += 1) {
+    const cooling = 1 - tick / 220;
+    for (let i = 0; i < points.length; i += 1) {
+      const a = points[i];
+      for (let j = i + 1; j < points.length; j += 1) {
+        const b = points[j];
+        let dx = a.x - b.x;
+        let dy = a.y - b.y;
+        const distanceSq = Math.max(dx * dx + dy * dy, 36);
+        const distance = Math.sqrt(distanceSq);
+        const force = 1550 / distanceSq;
+        dx = (dx / distance) * force;
+        dy = (dy / distance) * force;
+        a.vx += dx;
+        a.vy += dy;
+        b.vx -= dx;
+        b.vy -= dy;
+      }
+    }
+    for (const [source, target] of links) {
+      const dx = target.x - source.x;
+      const dy = target.y - source.y;
+      const distance = Math.max(Math.hypot(dx, dy), 1);
+      const force = (distance - 205) * 0.006;
+      const fx = (dx / distance) * force;
+      const fy = (dy / distance) * force;
+      source.vx += fx;
+      source.vy += fy;
+      target.vx -= fx;
+      target.vy -= fy;
+    }
+    for (const point of points) {
+      const anchor = anchors[point.type] ?? { x: 0, y: 0 };
+      point.vx += (anchor.x - point.x) * 0.0018;
+      point.vy += (anchor.y - point.y) * 0.0018;
+      point.vx *= 0.78;
+      point.vy *= 0.78;
+      point.x += Math.max(-12, Math.min(12, point.vx * cooling));
+      point.y += Math.max(-12, Math.min(12, point.vy * cooling));
+    }
+  }
+  const minX = Math.min(...points.map((point) => point.x), 0);
+  const minY = Math.min(...points.map((point) => point.y), 0);
+  return new Map(points.map((point) => [point.id, { x: point.x - minX + 90, y: point.y - minY + 90 }]));
+}
+
 function GraphExplorer({
   graph,
   pathologies,
@@ -569,171 +645,148 @@ function GraphExplorer({
   selectedNode: GraphItem | null;
   onSelectNode: (node: GraphItem | null) => void;
 }) {
-  // Vue initiale volontairement ciblée : le graphe complet reste accessible
-  // via « Tout le graphe », mais cette vue évite un nuage illisible au premier écran.
-  const [filter, setFilter] = useState<GraphFilter>("causes");
+  const [filter, setFilter] = useState<GraphFilter>("all");
   const [search, setSearch] = useState("");
+  const [pathStart, setPathStart] = useState("");
+  const [pathEnd, setPathEnd] = useState("");
+  const [activePath, setActivePath] = useState<string[]>([]);
 
-   const connectedIds = useMemo(() => {
-    if (!selectedNode || !graph) return null;
-    const ids = new Set<string>([selectedNode.id]);
-    for (const rel of graph.relationships) {
-      if (rel.source === selectedNode.id) ids.add(rel.target);
-      if (rel.target === selectedNode.id) ids.add(rel.source);
-    }
-    return ids;
-  }, [selectedNode, graph]);
+  const allowedTypes: Record<GraphFilter, string[]> = {
+    all: Object.keys(TYPE_NAMES),
+    pathologies: ["Pathology"],
+    causes: ["Pathology", "Cause"],
+    methods: ["Pathology", "DiagnosticMethod"],
+    solutions: ["Pathology", "RepairSolution"],
+  };
 
-  const flow = useMemo(() => {
-    if (!graph) return { nodes: [] as FlowNode[], edges: [] as Edge[] };
-
-    const allowedTypes: Record<GraphFilter, string[]> = {
-      all: Object.keys(TYPE_NAMES),
-      pathologies: ["Pathology"],
-      causes: ["Pathology", "Cause"],
-      methods: ["Pathology", "DiagnosticMethod"],
-      solutions: ["Pathology", "RepairSolution"],
-    };
-
-    const candidates = graph.nodes.filter((item) =>
-      allowedTypes[filter].includes(item.type)
-    );
-
+  const visibleGraph = useMemo(() => {
+    if (!graph) return { nodes: [] as GraphItem[], edges: [] as GraphEdge[] };
+    const allowed = new Set(allowedTypes[filter]);
+    const candidates = graph.nodes.filter((node) => allowed.has(node.type));
     const term = search.trim().toLocaleLowerCase("fr");
     const matched = term
-      ? candidates.filter((item) =>
-          `${item.name} ${item.type} ${item.description ?? ""} ${item.category ?? ""}`
-            .toLocaleLowerCase("fr")
-            .includes(term)
-        )
+      ? candidates.filter((node) =>
+          `${node.name} ${node.type} ${node.description ?? ""} ${node.category ?? ""}`
+            .toLocaleLowerCase("fr").includes(term))
       : candidates;
-
-    const visibleIds = new Set(matched.map((item) => item.id));
-
-    const degree: Record<string, number> = {};
-    for (const rel of graph.relationships) {
-      degree[rel.source] = (degree[rel.source] ?? 0) + 1;
-      degree[rel.target] = (degree[rel.target] ?? 0) + 1;
+    const ids = new Set(matched.map((node) => node.id));
+    if (term) {
+      for (const edge of graph.relationships) {
+        if (ids.has(edge.source)) ids.add(edge.target);
+        if (ids.has(edge.target)) ids.add(edge.source);
+      }
     }
+    const nodes = graph.nodes.filter((node) => ids.has(node.id));
+    const nodeIds = new Set(nodes.map((node) => node.id));
+    const edges = graph.relationships.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
+    return { nodes, edges };
+  }, [graph, filter, search]);
 
-    const groups: Record<string, GraphItem[]> = {};
-    for (const item of matched) {
-      if (!groups[item.type]) groups[item.type] = [];
-      groups[item.type].push(item);
-    }
+  const positions = useMemo(
+    () => computeHybridLayout(visibleGraph.nodes, visibleGraph.edges),
+    [visibleGraph],
+  );
 
-    const columnIndex: Record<string, number> = {
-      Project: 0,
-      Module: 1,
-      Pathology: 2,
-      Cause: 3,
-      DiagnosticMethod: 4,
-      RepairSolution: 5,
-    };
-
-    const compactTypes = allowedTypes[filter];
-    const useCompactLayout = filter !== "all";
-
-    const nodes: FlowNode[] = matched.map((item) => {
-      const style = TYPE_COLORS[item.type] ?? TYPE_COLORS.Module;
-      const group = groups[item.type] ?? [];
-      const idx = group.findIndex((entry) => entry.id === item.id);
-
-      // Les vues ciblées utilisent une grille de trois colonnes par type :
-      // elle évite l’empilement de 12 cartes dans une seule colonne.
-      const typePosition = compactTypes.indexOf(item.type);
-      const x = useCompactLayout
-        ? 70 + typePosition * 620 + (idx % 3) * 185 + (Math.floor(idx / 3) % 2) * 34
-        : 80 + (columnIndex[item.type] ?? 3) * 270;
-      const y = useCompactLayout
-        ? 70 + Math.floor(idx / 3) * 150 + ((idx * 17) % 3) * 8
-        : 70 + idx * 112;
-
-      const bonusSize = Math.min((degree[item.id] ?? 1) * 3, 26);
-      const diameter = style.size + bonusSize;
-
-      const isDimmed = connectedIds !== null && !connectedIds.has(item.id);
-      const isSelected = selectedNode?.id === item.id;
-
-      return {
-        id: item.id,
-        position: { x, y },
-        data: {
-          label: item.name,
-          subtitle: TYPE_NAMES[item.type] ?? item.type,
-          kind: item.type,
-        },
-        style: {
-          width: useCompactLayout ? 154 : diameter,
-          height: useCompactLayout ? 54 : diameter,
-          borderRadius: useCompactLayout ? "10px" : "50%",
-          border: isSelected ? "2px solid #1d4ed8" : `1px solid ${style.border}`,
-          borderLeft: useCompactLayout ? `5px solid ${style.bg}` : undefined,
-          background: useCompactLayout ? "#ffffff" : style.bg,
-          color: useCompactLayout ? "#1f3552" : style.text,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          textAlign: "center",
-          padding: useCompactLayout ? "8px 10px" : "10px",
-          fontSize: useCompactLayout ? 10 : diameter > 105 ? 11 : 10,
-          fontWeight: 700,
-          lineHeight: 1.2,
-          opacity: isDimmed ? 0.2 : 1,
-          boxShadow: isSelected
-            ? "0 0 0 8px rgba(53, 116, 215, 0.25), 0 12px 28px rgba(16, 29, 49, 0.35)"
-            : useCompactLayout
-              ? "0 5px 14px rgba(16, 29, 49, 0.12)"
-              : "0 8px 20px rgba(16, 29, 49, 0.16)",
-          transition: "opacity 0.2s ease, box-shadow 0.2s ease",
-        },
-      };
-    });
-
-    const edges: Edge[] = graph.relationships
-  .filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
-  .map((edge, index) => {
-    const relation = RELATION_INFO[edge.type] ?? {
-      label: edge.type,
-      color: "#94a3b8",
-    };
-
-    const isHighlighted =
-      selectedNode !== null &&
-      (edge.source === selectedNode.id || edge.target === selectedNode.id);
-
-    const isDimmed = selectedNode !== null && !isHighlighted;
-
+  const pathIds = useMemo(() => new Set(activePath), [activePath]);
+  const flowNodes = useMemo<FlowNode[]>(() => visibleGraph.nodes.map((item) => {
+    const color = TYPE_COLORS[item.type] ?? TYPE_COLORS.Module;
+    const position = positions.get(item.id) ?? { x: 0, y: 0 };
+    const isSelected = selectedNode?.id === item.id;
+    const isPath = pathIds.has(item.id);
+    const isDimmed = (selectedNode !== null && !isSelected && !visibleGraph.edges.some((edge) =>
+      (edge.source === selectedNode.id && edge.target === item.id) ||
+      (edge.target === selectedNode.id && edge.source === item.id))) ||
+      (activePath.length > 0 && !isPath);
     return {
-      id: `edge-${index}`,
+      id: item.id,
+      position,
+      data: { label: item.name, subtitle: TYPE_NAMES[item.type] ?? item.type, kind: item.type },
+      style: {
+        width: 184,
+        minHeight: 76,
+        borderRadius: 15,
+        border: isSelected ? "1px solid #8be9ff" : `1px solid ${color.border}`,
+        background: `linear-gradient(145deg, ${color.bg}, #101a2d)`,
+        color: "#f3f7ff",
+        padding: "12px 14px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        gap: 5,
+        boxShadow: isSelected || isPath
+          ? `0 0 0 2px ${color.border}55, 0 0 28px ${color.border}65`
+          : `0 8px 28px #02081799, 0 0 18px ${color.border}18`,
+        opacity: isDimmed ? 0.16 : 1,
+        transition: "opacity .2s ease, box-shadow .2s ease",
+        fontSize: 12,
+        fontWeight: 700,
+      },
+    };
+  }), [visibleGraph, positions, selectedNode, pathIds, activePath.length]);
+
+  const flowEdges = useMemo<Edge[]>(() => visibleGraph.edges.map((edge, index) => {
+    const relation = RELATION_INFO[edge.type] ?? { label: edge.type, color: "#7890ae" };
+    const onPath = activePath.length > 1 &&
+      activePath.some((id, pathIndex) => pathIndex < activePath.length - 1 &&
+        ((id === edge.source && activePath[pathIndex + 1] === edge.target) ||
+         (id === edge.target && activePath[pathIndex + 1] === edge.source)));
+    const connected = selectedNode && (edge.source === selectedNode.id || edge.target === selectedNode.id);
+    return {
+      id: `${edge.source}-${edge.type}-${edge.target}-${index}`,
       source: edge.source,
       target: edge.target,
       type: "default",
-      animated: isHighlighted,
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: isHighlighted ? "#2563eb" : relation.color,
-      },
+      animated: Boolean(onPath || connected),
+      markerEnd: { type: MarkerType.ArrowClosed, color: onPath ? "#7cecff" : connected ? "#c2d7f4" : relation.color },
       style: {
-        stroke: isHighlighted ? "#2563eb" : relation.color,
-        strokeWidth: isHighlighted ? 2.6 : 1.8,
-        strokeDasharray: relation.dashed ? "6 5" : undefined,
-        opacity: isDimmed ? 0.15 : 0.9,
+        stroke: onPath ? "#7cecff" : relation.color,
+        strokeWidth: onPath ? 3.4 : connected ? 2.2 : 1.35,
+        opacity: activePath.length ? (onPath ? 1 : 0.08) : selectedNode ? (connected ? 0.95 : 0.12) : 0.62,
+        filter: onPath ? "drop-shadow(0 0 5px #65dfff)" : undefined,
       },
     };
-  });
+  }), [visibleGraph.edges, activePath, selectedNode]);
 
-    return { nodes, edges };
-  }, [graph, filter, search, selectedNode, connectedIds]);
+  const selectedPathologyData = selectedNode?.type === "Pathology"
+    ? pathologies.find((item) => item.name === selectedNode.name)
+    : null;
 
-
-  const selectedPathologyData =
-    selectedNode?.type === "Pathology"
-      ? pathologies.find((item) => item.name === selectedNode.name)
-      : null;
+  const findPath = () => {
+    if (!graph || !pathStart || !pathEnd || pathStart === pathEnd) return;
+    const adjacency = new Map<string, string[]>();
+    for (const edge of graph.relationships) {
+      adjacency.set(edge.source, [...(adjacency.get(edge.source) ?? []), edge.target]);
+      adjacency.set(edge.target, [...(adjacency.get(edge.target) ?? []), edge.source]);
+    }
+    const queue = [pathStart];
+    const previous = new Map<string, string | null>([[pathStart, null]]);
+    while (queue.length) {
+      const current = queue.shift()!;
+      if (current === pathEnd) break;
+      for (const next of adjacency.get(current) ?? []) {
+        if (!previous.has(next)) {
+          previous.set(next, current);
+          queue.push(next);
+        }
+      }
+    }
+    if (!previous.has(pathEnd)) {
+      setActivePath([]);
+      return;
+    }
+    const result: string[] = [];
+    let cursor: string | null = pathEnd;
+    while (cursor) {
+      result.unshift(cursor);
+      cursor = previous.get(cursor) ?? null;
+    }
+    setActivePath(result);
+    const first = graph.nodes.find((node) => node.id === pathStart) ?? null;
+    onSelectNode(first);
+  };
 
   const filters: { value: GraphFilter; label: string }[] = [
-    { value: "all", label: "Tout le graphe" },
+    { value: "all", label: "Tout le réseau" },
     { value: "pathologies", label: "Pathologies" },
     { value: "causes", label: "Causes" },
     { value: "methods", label: "Investigations" },
@@ -743,147 +796,117 @@ function GraphExplorer({
   return (
     <>
       <SectionHeading
-        eyebrow="EXPLORATION DES CONNAISSANCES"
-        title="Graphe de connaissances"
-        description="Explorez une projection vivante de votre base Relate : sélectionnez une entité, suivez ses liens et inspectez ses propriétés."
-        action={<span className="data-badge"><span className="tiny-dot online" /> Données en direct</span>}
+        eyebrow="CIVILGRAPH / NEURAL EXPLORER"
+        title="Knowledge Universe"
+        description="Explorez les communautés de connaissances et suivez les connexions qui relient les pathologies, leurs causes possibles, les investigations et les solutions."
+        action={<span className="data-badge"><span className="tiny-dot online" /> Relate · lecture seule</span>}
       />
 
-      <div className="graph-querybar">
-        <span className="query-engine">relate · lecture seule</span>
-        <code>MATCH (p:Pathology)-[r]-(x) RETURN p, r, x</code>
-        <span className="query-status"><span className="tiny-dot online" /> projection active</span>
-      </div>
-
-      <div className="graph-toolbar">
-        <div className="graph-filters">
+      <div className="neural-toolbar">
+        <div className="neural-filter-row">
           {filters.map((item) => (
-            <button
-              key={item.value}
-              className={filter === item.value ? "filter-button selected" : "filter-button"}
-              onClick={() => { onSelectNode(null); setFilter(item.value); }}
-            >
+            <button key={item.value} className={filter === item.value ? "neural-filter active" : "neural-filter"}
+              onClick={() => { setFilter(item.value); setActivePath([]); onSelectNode(null); }}>
               {item.label}
             </button>
           ))}
         </div>
-        <div className="graph-summary" aria-live="polite">
-          <span><strong>{flow.nodes.length}</strong> entités</span>
-          <span><strong>{flow.edges.length}</strong> relations</span>
-        </div>
-        <label className="graph-search">
+        <label className="neural-search">
           <Search size={16} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Rechercher une entité…"
-          />
+          <input value={search} onChange={(event) => { setSearch(event.target.value); setActivePath([]); }}
+            placeholder="Rechercher dans les connaissances…" />
           {search && <button type="button" onClick={() => setSearch("")} aria-label="Effacer"><X size={14} /></button>}
         </label>
       </div>
 
-      <div className="graph-workspace">
-        <div className="graph-canvas">
-          {flow.nodes.length > 0 ? (
+      <div className="path-explorer-bar">
+        <div className="path-explorer-title"><Network size={16} /><span>PATH EXPLORER</span><small>Chemin le plus court dans les relations existantes</small></div>
+        <select aria-label="Entité de départ" value={pathStart} onChange={(event) => setPathStart(event.target.value)}>
+          <option value="">Point de départ</option>
+          {(graph?.nodes ?? []).map((node) => <option key={node.id} value={node.id}>{node.name}</option>)}
+        </select>
+        <ArrowRight size={16} />
+        <select aria-label="Entité d'arrivée" value={pathEnd} onChange={(event) => setPathEnd(event.target.value)}>
+          <option value="">Destination</option>
+          {(graph?.nodes ?? []).map((node) => <option key={node.id} value={node.id}>{node.name}</option>)}
+        </select>
+        <button className="path-run" onClick={findPath} disabled={!pathStart || !pathEnd || pathStart === pathEnd}>Tracer le chemin</button>
+        {activePath.length > 0 && <button className="path-clear" onClick={() => setActivePath([])}>Effacer</button>}
+      </div>
+
+      <div className="neural-stats">
+        <span><strong>{visibleGraph.nodes.length}</strong> entités visibles</span>
+        <span><strong>{visibleGraph.edges.length}</strong> relations visibles</span>
+        {activePath.length > 0 && <span className="path-found"><strong>{activePath.length - 1}</strong> relations dans le chemin</span>}
+      </div>
+
+      <div className="graph-workspace neural-workspace">
+        <div className="graph-canvas neural-canvas">
+          {flowNodes.length > 0 ? (
             <ReactFlow
-              nodes={flow.nodes}
-              edges={flow.edges}
+              nodes={flowNodes}
+              edges={flowEdges}
               fitView
-              fitViewOptions={{ padding: 0.15 }}
-              minZoom={0.2}
-              maxZoom={1.6}
-              nodesDraggable={false}
+              fitViewOptions={{ padding: 0.22, maxZoom: 1.15 }}
+              minZoom={0.12}
+              maxZoom={2}
+              nodesDraggable
               nodesConnectable={false}
               elementsSelectable
+              panOnScroll
+              zoomOnDoubleClick={false}
               onNodeClick={(_, node) => {
                 const original = graph?.nodes.find((item) => item.id === node.id) ?? null;
                 onSelectNode(original);
+                setActivePath([]);
               }}
               onPaneClick={() => onSelectNode(null)}
             >
-              <Background color="#dce4ef" gap={20} size={1} />
+              <Background color="#263954" gap={28} size={1} />
               <Controls />
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(node) => TYPE_COLORS[String(node.data.kind)]?.border ?? "#94a3b8"}
-              />
+              <MiniMap pannable zoomable maskColor="#07111fbb"
+                nodeColor={(node) => TYPE_COLORS[String(node.data.kind)]?.border ?? "#94a3b8"} />
             </ReactFlow>
           ) : (
-            <div className="graph-empty">
-              <Search size={25} />
-              <strong>Aucune entité correspondante</strong>
-              <span>Essayez un autre terme de recherche.</span>
-            </div>
+            <div className="graph-empty"><Search size={25} /><strong>Aucune entité correspondante</strong>
+              <span>Essayez un autre filtre ou un autre terme.</span></div>
           )}
+          <div className="canvas-watermark"><span /> CIVILGRAPH <i>NEURAL EXPLORER</i></div>
         </div>
 
-        <aside className="graph-inspector">
-          <div className="inspector-top">
-            <div className="eyebrow">INSPECTEUR</div>
+        <aside className="graph-inspector neural-inspector">
+          <div className="inspector-top"><div className="eyebrow">NODE INTELLIGENCE</div>
             <button className="plain-icon" onClick={() => onSelectNode(null)} aria-label="Fermer l'inspecteur"><X size={16} /></button>
           </div>
-
           {selectedNode ? (
             <>
-              <span className="inspector-type" style={{
-                color: TYPE_COLORS[selectedNode.type]?.text,
-                background: TYPE_COLORS[selectedNode.type]?.bg,
-              }}>
+              <span className="inspector-type" style={{ color: "#f5f8ff", background: TYPE_COLORS[selectedNode.type]?.bg ?? "#334155" }}>
                 {TYPE_NAMES[selectedNode.type] ?? selectedNode.type}
               </span>
               <h3>{selectedNode.name}</h3>
               {selectedNode.description && <p className="inspector-description">{selectedNode.description}</p>}
               {selectedNode.category && <div className="detail-chip">{selectedNode.category}</div>}
-
-              {selectedPathologyData && (
-                <div className="inspector-sections">
-                  <RelatedList title="Causes possibles" items={selectedPathologyData.possible_causes} empty="Aucune relation enregistrée." />
-                  <RelatedList title="Méthodes d'investigation" items={selectedPathologyData.investigation_methods} empty="Aucune méthode enregistrée." />
-                  <RelatedList title="Solutions envisageables" items={selectedPathologyData.possible_treatments} empty="Aucune solution enregistrée." />
-                </div>
-              )}
-              <div className="inspector-note">
-                <CircleAlert size={15} />
-                <span>Une relation du graphe représente une association de connaissance, pas une confirmation technique.</span>
-              </div>
+              {selectedPathologyData && <div className="inspector-sections">
+                <RelatedList title="Causes possibles" items={selectedPathologyData.possible_causes} empty="Aucune relation enregistrée." />
+                <RelatedList title="Méthodes d'investigation" items={selectedPathologyData.investigation_methods} empty="Aucune méthode enregistrée." />
+                <RelatedList title="Solutions envisageables" items={selectedPathologyData.possible_treatments} empty="Aucune solution enregistrée." />
+              </div>}
+              <div className="inspector-note"><CircleAlert size={15} /><span>Les connexions représentent des associations de connaissance. Elles ne constituent pas des diagnostics ou prescriptions confirmés.</span></div>
             </>
           ) : (
-            <div className="inspector-empty">
-              <div className="inspector-empty-icon"><Network size={22} /></div>
-              <strong>Sélectionnez une entité</strong>
-              <span>Cliquez sur un nœud du graphe pour consulter ses informations et ses connexions.</span>
+            <div className="inspector-empty"><div className="inspector-empty-icon"><Network size={22} /></div>
+              <strong>Sélectionnez une entité</strong><span>Inspectez ses propriétés et ses connexions. Les voisins directs seront mis en évidence.</span>
             </div>
           )}
-
-          <div className="inspector-footer">
-            <span>{flow.nodes.length} entités affichées</span>
-            <span>{flow.edges.length} relations visibles</span>
-          </div>
+          <div className="inspector-footer"><span>{visibleGraph.nodes.length} entités</span><span>{visibleGraph.edges.length} relations</span></div>
         </aside>
       </div>
 
-      <div className="graph-legend">
-  <strong>Types de nœuds :</strong>
-
-  {Object.entries(TYPE_NAMES)
-    .filter(([key]) => key !== "Project" && key !== "Module")
-    .map(([key, value]) => (
-      <span key={key}>
-        <i style={{ background: TYPE_COLORS[key]?.border }} />
-        {value}
-      </span>
-    ))}
-
-  <strong>Types de relations :</strong>
-
-  {Object.entries(RELATION_INFO).map(([key, info]) => (
-    <span key={key}>
-      <i style={{ background: info.color }} />
-      {info.label}
-    </span>
-  ))}
-</div>
+      <div className="neural-legend">
+        {Object.entries(TYPE_NAMES).map(([key, label]) => (
+          <span key={key}><i style={{ background: TYPE_COLORS[key]?.border }} />{label}</span>
+        ))}
+      </div>
     </>
   );
 }
