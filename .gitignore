@@ -1,0 +1,25 @@
+﻿.venv/
+__pycache__/
+*.py[cod]
+.env
+*.auth-token
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+data/
+data-backup-*/
+node_modules/
+frontend/dist/
+# Base Relate locale et sauvegardes
+database/
+backups/
+*.rl
+
+# Journaux et diagnostics locaux
+*.log
+diagnostic*.txt
+
+# Fichiers d'environnement locaux
+.env.*
+!.env.example
+*.bak-*
