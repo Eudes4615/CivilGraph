@@ -31,6 +31,8 @@ import {
 } from "@xyflow/react";
 
 import "@xyflow/react/dist/style.css";
+import { computeHybridLayout, expandSearchContext, findDirectedPath } from "./features/graph/graphAlgorithms";
+
 import "./App.css";
 import "./neural-theme.css";
 
@@ -559,85 +561,6 @@ function Dashboard({
   );
 }
 
-type Point = { x: number; y: number };
-
-function computeHybridLayout(nodes: GraphItem[], relationships: GraphEdge[]): Map<string, Point> {
-  const anchors: Record<string, Point> = {
-    Pathology: { x: 0, y: 0 },
-    Cause: { x: -520, y: -30 },
-    DiagnosticMethod: { x: 500, y: -40 },
-    RepairSolution: { x: 40, y: 470 },
-    Project: { x: -420, y: 430 },
-    Module: { x: 420, y: 420 },
-  };
-  const points = nodes.map((node, index) => {
-    const anchor = anchors[node.type] ?? { x: 0, y: 0 };
-    const angle = index * 2.399963229728653;
-    const radius = 75 + Math.sqrt(index + 1) * 34;
-    return {
-      id: node.id,
-      type: node.type,
-      x: anchor.x + Math.cos(angle) * radius,
-      y: anchor.y + Math.sin(angle) * radius,
-      vx: 0,
-      vy: 0,
-    };
-  });
-  const byId = new Map(points.map((point) => [point.id, point]));
-  const links: Array<[typeof points[number], typeof points[number]]> = [];
-  for (const link of relationships) {
-    const source = byId.get(link.source);
-    const target = byId.get(link.target);
-    if (source && target) links.push([source, target]);
-  }
-
-  // Deterministic force layout: links attract, nodes repel, communities stay near their anchors.
-  for (let tick = 0; tick < 190; tick += 1) {
-    const cooling = 1 - tick / 220;
-    for (let i = 0; i < points.length; i += 1) {
-      const a = points[i];
-      for (let j = i + 1; j < points.length; j += 1) {
-        const b = points[j];
-        let dx = a.x - b.x;
-        let dy = a.y - b.y;
-        const distanceSq = Math.max(dx * dx + dy * dy, 36);
-        const distance = Math.sqrt(distanceSq);
-        const force = 1550 / distanceSq;
-        dx = (dx / distance) * force;
-        dy = (dy / distance) * force;
-        a.vx += dx;
-        a.vy += dy;
-        b.vx -= dx;
-        b.vy -= dy;
-      }
-    }
-    for (const [source, target] of links) {
-      const dx = target.x - source.x;
-      const dy = target.y - source.y;
-      const distance = Math.max(Math.hypot(dx, dy), 1);
-      const force = (distance - 205) * 0.006;
-      const fx = (dx / distance) * force;
-      const fy = (dy / distance) * force;
-      source.vx += fx;
-      source.vy += fy;
-      target.vx -= fx;
-      target.vy -= fy;
-    }
-    for (const point of points) {
-      const anchor = anchors[point.type] ?? { x: 0, y: 0 };
-      point.vx += (anchor.x - point.x) * 0.0018;
-      point.vy += (anchor.y - point.y) * 0.0018;
-      point.vx *= 0.78;
-      point.vy *= 0.78;
-      point.x += Math.max(-12, Math.min(12, point.vx * cooling));
-      point.y += Math.max(-12, Math.min(12, point.vy * cooling));
-    }
-  }
-  const minX = Math.min(...points.map((point) => point.x), 0);
-  const minY = Math.min(...points.map((point) => point.y), 0);
-  return new Map<string, Point>(points.map((point): [string, Point] => [point.id, { x: point.x - minX + 90, y: point.y - minY + 90 }]));
-}
-
 function GraphExplorer({
   graph,
   pathologies,
@@ -668,16 +591,10 @@ function GraphExplorer({
             .toLocaleLowerCase("fr").includes(term))
       : candidates;
     const matchedIds = new Set(matched.map((node) => node.id));
-    const visibleIds = new Set(matchedIds);
-    if (term) {
-      // Add exactly one hop around search matches. Do not expand recursively:
-      // the previous in-place set mutation made results depend on edge ordering.
-      for (const edge of graph.relationships) {
-        if (matchedIds.has(edge.source)) visibleIds.add(edge.target);
-        if (matchedIds.has(edge.target)) visibleIds.add(edge.source);
-      }
-    }
-    const nodes = graph.nodes.filter((node) => visibleIds.has(node.id));
+    // Search results keep a stable one-hop context without recursively flooding the canvas.
+    const nodes = term
+      ? expandSearchContext(graph.nodes, graph.relationships, matchedIds)
+      : matched;
     const nodeIds = new Set(nodes.map((node) => node.id));
     const edges = graph.relationships.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
     return { nodes, edges };
@@ -753,37 +670,12 @@ function GraphExplorer({
   const findPath = () => {
     if (!graph || !pathStart || !pathEnd || pathStart === pathEnd) return;
     setPathMessage("");
-    // Relations are directed in the knowledge model. The explorer follows
-    // source -> target and never invents a reverse edge.
-    const adjacency = new Map<string, string[]>();
-    for (const edge of graph.relationships) {
-      const outgoing = adjacency.get(edge.source) ?? [];
-      outgoing.push(edge.target);
-      adjacency.set(edge.source, outgoing);
-    }
-    const queue = [pathStart];
-    let queueIndex = 0;
-    const previous = new Map<string, string | null>([[pathStart, null]]);
-    while (queueIndex < queue.length) {
-      const current = queue[queueIndex++];
-      if (current === pathEnd) break;
-      for (const next of adjacency.get(current) ?? []) {
-        if (!previous.has(next)) {
-          previous.set(next, current);
-          queue.push(next);
-        }
-      }
-    }
-    if (!previous.has(pathEnd)) {
+    // Traverse only existing directed relationships: source -> target.
+    const result = findDirectedPath(pathStart, pathEnd, graph.relationships);
+    if (!result) {
       setActivePath([]);
       setPathMessage("Aucun chemin orienté n'existe entre ces deux entités dans les relations actuellement enregistrées.");
       return;
-    }
-    const result: string[] = [];
-    let cursor: string | null = pathEnd;
-    while (cursor) {
-      result.unshift(cursor);
-      cursor = previous.get(cursor) ?? null;
     }
     setFilter("all");
     setSearch("");
