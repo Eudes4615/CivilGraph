@@ -697,7 +697,7 @@ function GraphExplorer({
     return {
       id: item.id,
       position,
-      data: { label: item.name, subtitle: TYPE_NAMES[item.type] ?? item.type, kind: item.type },
+      data: { label: `${TYPE_NAMES[item.type] ?? item.type}\n${item.name}`, subtitle: TYPE_NAMES[item.type] ?? item.type, kind: item.type },
       style: {
         width: 184,
         minHeight: 76,
@@ -845,7 +845,7 @@ function GraphExplorer({
               fitViewOptions={{ padding: 0.22, maxZoom: 1.15 }}
               minZoom={0.12}
               maxZoom={2}
-              nodesDraggable
+              nodesDraggable={false}
               nodesConnectable={false}
               elementsSelectable
               panOnScroll
