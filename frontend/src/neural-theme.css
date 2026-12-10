@@ -156,3 +156,6 @@ body { background: radial-gradient(ellipse at 68% 0%, #132844 0%, #080f1c 42%, #
 }
 
 .react-flow__node-default { white-space: pre-line; text-align: center; line-height: 1.35; }
+
+.path-message { margin: 8px 0; padding: 10px 13px; border: 1px solid #6a4b31; border-radius: 9px; background: #2b2119; color: #f1c18b; font-size: 11px; line-height: 1.55; }
+.path-message.path-success { border-color: #286a78; background: #102a36; color: #91e9f7; }
