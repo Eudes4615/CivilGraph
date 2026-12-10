@@ -569,7 +569,9 @@ function GraphExplorer({
   selectedNode: GraphItem | null;
   onSelectNode: (node: GraphItem | null) => void;
 }) {
-  const [filter, setFilter] = useState<GraphFilter>("all");
+  // Vue initiale volontairement ciblée : le graphe complet reste accessible
+  // via « Tout le graphe », mais cette vue évite un nuage illisible au premier écran.
+  const [filter, setFilter] = useState<GraphFilter>("causes");
   const [search, setSearch] = useState("");
 
    const connectedIds = useMemo(() => {
@@ -620,37 +622,32 @@ function GraphExplorer({
       groups[item.type].push(item);
     }
 
-    const ringRadius: Record<string, number> = {
+    const columnIndex: Record<string, number> = {
       Project: 0,
-      Pathology: 220,
-      Module: 380,
-      Cause: 490,
-      DiagnosticMethod: 540,
-      RepairSolution: 590,
+      Module: 1,
+      Pathology: 2,
+      Cause: 3,
+      DiagnosticMethod: 4,
+      RepairSolution: 5,
     };
 
-    const ringOffsetAngle: Record<string, number> = {
-      Project: 0,
-      Pathology: 0,
-      Module: 0.4,
-      Cause: 0,
-      DiagnosticMethod: 2.1,
-      RepairSolution: 4.2,
-    };
+    const compactTypes = allowedTypes[filter];
+    const useCompactLayout = filter !== "all";
 
     const nodes: FlowNode[] = matched.map((item) => {
       const style = TYPE_COLORS[item.type] ?? TYPE_COLORS.Module;
       const group = groups[item.type] ?? [];
       const idx = group.findIndex((entry) => entry.id === item.id);
-      const count = Math.max(group.length, 1);
 
-      const baseR = ringRadius[item.type] ?? 450;
-      const jitterR = item.type === "Project" ? 0 : ((idx % 3) - 1) * 48;
-      const r = baseR + jitterR;
-      const angle = (ringOffsetAngle[item.type] ?? 0) + (idx / count) * Math.PI * 2;
-
-      const x = 650 + Math.cos(angle) * r;
-      const y = 450 + Math.sin(angle) * r;
+      // Les vues ciblées utilisent une grille de trois colonnes par type :
+      // elle évite l’empilement de 12 cartes dans une seule colonne.
+      const typePosition = compactTypes.indexOf(item.type);
+      const x = useCompactLayout
+        ? 70 + typePosition * 620 + (idx % 3) * 185
+        : 80 + (columnIndex[item.type] ?? 3) * 270;
+      const y = useCompactLayout
+        ? 70 + Math.floor(idx / 3) * 150
+        : 70 + idx * 112;
 
       const bonusSize = Math.min((degree[item.id] ?? 1) * 3, 26);
       const diameter = style.size + bonusSize;
