@@ -655,14 +655,6 @@ function GraphExplorer({
   const [pathEnd, setPathEnd] = useState("");
   const [activePath, setActivePath] = useState<string[]>([]);
 
-  const allowedTypes: Record<GraphFilter, string[]> = {
-    all: Object.keys(TYPE_NAMES),
-    pathologies: ["Pathology"],
-    causes: ["Pathology", "Cause"],
-    methods: ["Pathology", "DiagnosticMethod"],
-    solutions: ["Pathology", "RepairSolution"],
-  };
-
   const visibleGraph = useMemo(() => {
     if (!graph) return { nodes: [] as GraphItem[], edges: [] as GraphEdge[] };
     const allowedByFilter: Record<GraphFilter, string[]> = { all: Object.keys(TYPE_NAMES), pathologies: ["Pathology"], causes: ["Pathology", "Cause"], methods: ["Pathology", "DiagnosticMethod"], solutions: ["Pathology", "RepairSolution"] };
