@@ -32,6 +32,7 @@ import {
 
 import "@xyflow/react/dist/style.css";
 import "./App.css";
+import "./neural-theme.css";
 
 type View = "dashboard" | "graph" | "pathologies";
 type GraphFilter = "all" | "pathologies" | "causes" | "methods" | "solutions";
@@ -583,9 +584,12 @@ function computeHybridLayout(nodes: GraphItem[], relationships: GraphEdge[]): Ma
     };
   });
   const byId = new Map(points.map((point) => [point.id, point]));
-  const links = relationships
-    .map((link) => [byId.get(link.source), byId.get(link.target)] as const)
-    .filter((pair): pair is readonly [typeof points[number], typeof points[number]] => Boolean(pair[0] && pair[1]));
+  const links: Array<[typeof points[number], typeof points[number]]> = [];
+  for (const link of relationships) {
+    const source = byId.get(link.source);
+    const target = byId.get(link.target);
+    if (source && target) links.push([source, target]);
+  }
 
   // Deterministic force layout: links attract, nodes repel, communities stay near their anchors.
   for (let tick = 0; tick < 190; tick += 1) {
@@ -631,7 +635,7 @@ function computeHybridLayout(nodes: GraphItem[], relationships: GraphEdge[]): Ma
   }
   const minX = Math.min(...points.map((point) => point.x), 0);
   const minY = Math.min(...points.map((point) => point.y), 0);
-  return new Map(points.map((point) => [point.id, { x: point.x - minX + 90, y: point.y - minY + 90 }]));
+  return new Map<string, Point>(points.map((point): [string, Point] => [point.id, { x: point.x - minX + 90, y: point.y - minY + 90 }]));
 }
 
 function GraphExplorer({
@@ -661,7 +665,8 @@ function GraphExplorer({
 
   const visibleGraph = useMemo(() => {
     if (!graph) return { nodes: [] as GraphItem[], edges: [] as GraphEdge[] };
-    const allowed = new Set(allowedTypes[filter]);
+    const allowedByFilter: Record<GraphFilter, string[]> = { all: Object.keys(TYPE_NAMES), pathologies: ["Pathology"], causes: ["Pathology", "Cause"], methods: ["Pathology", "DiagnosticMethod"], solutions: ["Pathology", "RepairSolution"] };
+    const allowed = new Set(allowedByFilter[filter]);
     const candidates = graph.nodes.filter((node) => allowed.has(node.type));
     const term = search.trim().toLocaleLowerCase("fr");
     const matched = term
@@ -710,9 +715,7 @@ function GraphExplorer({
         color: "#f3f7ff",
         padding: "12px 14px",
         display: "flex",
-        flexDirection: "column",
         justifyContent: "center",
-        gap: 5,
         boxShadow: isSelected || isPath
           ? `0 0 0 2px ${color.border}55, 0 0 28px ${color.border}65`
           : `0 8px 28px #02081799, 0 0 18px ${color.border}18`,
