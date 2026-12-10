@@ -11,13 +11,19 @@ pathologies des ouvrages de genie civil, construite autour de Relate.
 
 ## Contenu initial de la base
 
-La base de connaissances contient actuellement 23 noeuds et 20 relations :
+La base de connaissances de départ contient 23 noeuds et 20 relations.
+Le script d'enrichissement ajoute 39 noeuds et 73 associations préliminaires,
+soit une cible de 62 noeuds et 93 relations :
 - Project
 - Module
 - Pathology
 - Cause
 - DiagnosticMethod
 - RepairSolution
+
+Le catalogue enrichi comprend notamment la corrosion des armatures, les
+tassements différentiels, les infiltrations en toiture, les désordres de
+façade et la dégradation des joints.
 
 ## Precaution scientifique
 
