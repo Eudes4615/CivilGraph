@@ -28,5 +28,7 @@ jobs:
         run: npm ci
       - name: TypeScript and production build
         run: npm run build
+      - name: Graph algorithm tests
+        run: npm test
       - name: Lint
         run: npm run lint
