@@ -761,6 +761,10 @@ function GraphExplorer({
             </button>
           ))}
         </div>
+        <div className="graph-summary" aria-live="polite">
+          <span><strong>{flow.nodes.length}</strong> entités</span>
+          <span><strong>{flow.edges.length}</strong> relations</span>
+        </div>
         <label className="graph-search">
           <Search size={16} />
           <input
@@ -768,7 +772,7 @@ function GraphExplorer({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Rechercher une entité…"
           />
-          {search && <button onClick={() => setSearch("")} aria-label="Effacer"><X size={14} /></button>}
+          {search && <button type="button" onClick={() => setSearch("")} aria-label="Effacer"><X size={14} /></button>}
         </label>
       </div>
 

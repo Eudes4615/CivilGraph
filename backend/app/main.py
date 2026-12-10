@@ -1,4 +1,5 @@
 ﻿import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,6 +13,8 @@ from app.relate_client import RelateClient, RelateError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
+
+logger = logging.getLogger("civilgraph")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,7 +32,7 @@ app = FastAPI(
         "API d'exploration d'une base de connaissances "
         "sur les pathologies du genie civil."
     ),
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -50,21 +53,48 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+    return response
+
 @app.exception_handler(RelateError)
 async def relate_error_handler(request: Request, exc: RelateError):
+    logger.warning("Relate indisponible pour %s: %s", request.url.path, exc)
     return JSONResponse(
         status_code=503,
-        content={"detail": str(exc)},
+        content={
+            "detail": "Le service de connaissances est temporairement indisponible."
+        },
     )
 
 def get_relate(request: Request) -> RelateClient:
     return request.app.state.relate_client
 
+
+def first_label(row: dict, key: str) -> str:
+    labels = row.get(key)
+    if not isinstance(labels, list) or not labels or not isinstance(labels[0], str):
+        return "Unknown"
+    return labels[0]
+
+
+def properties(row: dict, key: str) -> dict:
+    value = row.get(key)
+    return value if isinstance(value, dict) else {}
+
 @app.get("/")
 async def root():
     return {
         "application": "CivilGraph",
-        "api_version": "0.1.0",
+        "api_version": "0.2.0",
         "documentation": "/docs",
         "status": "running",
     }
@@ -83,12 +113,15 @@ async def health(request: Request):
         ),
     )
 
+    if not node_rows or not relationship_rows:
+        raise RelateError("Réponse de santé Relate vide.")
+
     return {
         "status": "ok",
         "relate": "connected",
         "namespace": client.namespace,
-        "node_count": node_rows[0]["total_nodes"],
-        "relationship_count": relationship_rows[0]["total_relationships"],
+        "node_count": node_rows[0].get("total_nodes", 0),
+        "relationship_count": relationship_rows[0].get("total_relationships", 0),
         "read_only": True,
     }
 
@@ -117,34 +150,36 @@ async def knowledge_graph(request: Request):
     nodes = []
 
     for row in node_rows:
-        labels = row.get("labels") or ["Unknown"]
-        properties = row.get("properties") or {}
-        node_type = labels[0]
-        name = properties.get("name", "Sans nom")
+        node_type = first_label(row, "labels")
+        node_properties = properties(row, "properties")
+        name = str(node_properties.get("name") or "Sans nom")
+        public_properties = {
+            key: node_properties[key]
+            for key in ("name", "description", "category")
+            if key in node_properties
+        }
 
         nodes.append({
             "id": f"{node_type}:{name}",
             "type": node_type,
-            **properties,
+            **public_properties,
         })
 
     edges = []
 
     for row in edge_rows:
-        source_labels = row.get("source_labels") or ["Unknown"]
-        target_labels = row.get("target_labels") or ["Unknown"]
-        source_properties = row.get("source_properties") or {}
-        target_properties = row.get("target_properties") or {}
-
-        source_type = source_labels[0]
-        target_type = target_labels[0]
-        source_name = source_properties.get("name", "Sans nom")
-        target_name = target_properties.get("name", "Sans nom")
+        source_type = first_label(row, "source_labels")
+        target_type = first_label(row, "target_labels")
+        source_name = str(properties(row, "source_properties").get("name") or "Sans nom")
+        target_name = str(properties(row, "target_properties").get("name") or "Sans nom")
+        relation = row.get("relation")
+        if not isinstance(relation, str) or not relation:
+            continue
 
         edges.append({
             "source": f"{source_type}:{source_name}",
             "target": f"{target_type}:{target_name}",
-            "type": row["relation"],
+            "type": relation,
         })
 
     return {
@@ -181,7 +216,9 @@ async def fetch_pathologies(client: RelateClient):
     results = {}
 
     for row in pathology_rows:
-        name = row["name"]
+        name = row.get("name")
+        if not isinstance(name, str) or not name:
+            continue
         results[name] = {
             "name": name,
             "description": row.get("description"),
@@ -191,8 +228,8 @@ async def fetch_pathologies(client: RelateClient):
         }
 
     for row in relation_rows:
-        pathology_name = row["pathology"]
-        relation = row["relation"]
+        pathology_name = row.get("pathology")
+        relation = row.get("relation")
         field = relation_fields.get(relation)
 
         if field is None or pathology_name not in results:
@@ -206,7 +243,7 @@ async def fetch_pathologies(client: RelateClient):
         category = row.get("target_category")
 
         if category:
-            item["category"] = category
+            item["category"] = str(category)
 
         bucket = results[pathology_name][field]
 
@@ -227,8 +264,4 @@ async def get_pathology(pathology_name: str, request: Request):
         if pathology["name"].casefold() == pathology_name.casefold():
             return pathology
 
-    raise HTTPException(
-        status_code=404,
-        detail=f"Pathologie inconnue : {pathology_name}",
-    )
-
+    raise HTTPException(status_code=404, detail="Pathologie inconnue.")
