@@ -67,6 +67,8 @@ type KnowledgeGraph = {
   relationship_count: number;
   nodes: GraphItem[];
   relationships: GraphEdge[];
+  truncated?: { nodes: boolean; relationships: boolean };
+  limits?: { nodes: number; relationships: number };
 };
 
 type RelatedItem = {
@@ -714,6 +716,17 @@ function GraphExplorer({
         action={<span className="data-badge"><span className="tiny-dot online" /> Relate · lecture seule</span>}
       />
 
+      {(graph?.truncated?.nodes || graph?.truncated?.relationships) && (
+        <div className="graph-truncation" role="status">
+          <CircleAlert size={16} />
+          <span>
+            Projection partielle : {graph.truncated.nodes ? `plus de ${graph.limits?.nodes ?? 500} nœuds` : ""}
+            {graph.truncated.nodes && graph.truncated.relationships ? " et " : ""}
+            {graph.truncated.relationships ? `plus de ${graph.limits?.relationships ?? 1000} relations` : ""}
+            sont présents dans la base. Les éléments au-delà du plafond ne sont pas affichés.
+          </span>
+        </div>
+      )}
       <div className="neural-toolbar">
         <div className="neural-filter-row">
           {filters.map((item) => (
