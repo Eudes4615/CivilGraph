@@ -1,32 +1,52 @@
-# React + TypeScript + Vite
+# CivilGraph — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Interface React + TypeScript de la plateforme CivilGraph.
 
-Currently, two official plugins are available:
+## Prérequis
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 22 (compatible avec Vite 8).
+- npm.
+- Backend FastAPI démarré sur `http://127.0.0.1:8000`.
+- Relate accessible par le backend.
 
-## React Compiler
+## Installation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Depuis le dossier `frontend` :
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Développement
+
+```bash
+npm run dev
+```
+
+Vite démarre sur `http://127.0.0.1:5173`. Les appels `/api` sont redirigés vers le backend configuré dans `vite.config.ts`.
+
+## Vérifications
+
+```bash
+npm run build
+npm test
+npm run lint
+```
+
+- `build` vérifie TypeScript et produit le bundle de production.
+- `test` exécute les tests des algorithmes du graphe avec le test runner natif de Node.
+- `lint` exécute Oxlint.
+
+## Explorateur du graphe
+
+Le module `src/features/graph/graphAlgorithms.ts` contient les algorithmes isolés et testés :
+
+- disposition hybride déterministe par communautés ;
+- extension du contexte de recherche à un seul niveau ;
+- recherche du plus court chemin orienté en suivant les relations de la source vers la cible.
+
+L'interface utilise React Flow pour afficher et manipuler la vue. Le layout est calculé côté client à partir des nœuds et relations transmis par l'API.
+
+## Variables et données
+
+Le frontend ne se connecte pas directement à Relate et ne contient aucun secret. Il communique exclusivement avec l'API FastAPI via les routes `/api`.
