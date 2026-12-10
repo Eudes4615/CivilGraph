@@ -134,7 +134,7 @@ async def knowledge_graph(request: Request):
             "MATCH (n) "
             "RETURN labels(n) AS labels, "
             "properties(n) AS properties "
-            "ORDER BY labels(n)[0] LIMIT 500"
+            "ORDER BY labels(n)[0] LIMIT 501"
         ),
         client.query(
             "MATCH (source)-[r]->(target) "
@@ -143,13 +143,18 @@ async def knowledge_graph(request: Request):
             "type(r) AS relation, "
             "labels(target) AS target_labels, "
             "properties(target) AS target_properties "
-            "ORDER BY relation LIMIT 1000"
+            "ORDER BY relation LIMIT 1001"
         ),
     )
 
+    node_limit = 500
+    relationship_limit = 1000
+    nodes_truncated = len(node_rows) > node_limit
+    relationships_truncated = len(edge_rows) > relationship_limit
+
     nodes = []
 
-    for row in node_rows:
+    for row in node_rows[:node_limit]:
         node_type = first_label(row, "labels")
         node_properties = properties(row, "properties")
         name = str(node_properties.get("name") or "Sans nom")
@@ -167,7 +172,7 @@ async def knowledge_graph(request: Request):
 
     edges = []
 
-    for row in edge_rows:
+    for row in edge_rows[:relationship_limit]:
         source_type = first_label(row, "source_labels")
         target_type = first_label(row, "target_labels")
         source_name = str(properties(row, "source_properties").get("name") or "Sans nom")
@@ -187,6 +192,14 @@ async def knowledge_graph(request: Request):
         "relationship_count": len(edges),
         "nodes": nodes,
         "relationships": edges,
+        "truncated": {
+            "nodes": nodes_truncated,
+            "relationships": relationships_truncated,
+        },
+        "limits": {
+            "nodes": node_limit,
+            "relationships": relationship_limit,
+        },
     }
 
 async def fetch_pathologies(client: RelateClient):
