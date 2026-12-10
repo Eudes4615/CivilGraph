@@ -654,6 +654,7 @@ function GraphExplorer({
   const [pathStart, setPathStart] = useState("");
   const [pathEnd, setPathEnd] = useState("");
   const [activePath, setActivePath] = useState<string[]>([]);
+  const [pathMessage, setPathMessage] = useState("");
 
   const visibleGraph = useMemo(() => {
     if (!graph) return { nodes: [] as GraphItem[], edges: [] as GraphEdge[] };
@@ -748,6 +749,7 @@ function GraphExplorer({
 
   const findPath = () => {
     if (!graph || !pathStart || !pathEnd || pathStart === pathEnd) return;
+    setPathMessage("");
     const adjacency = new Map<string, string[]>();
     for (const edge of graph.relationships) {
       adjacency.set(edge.source, [...(adjacency.get(edge.source) ?? []), edge.target]);
@@ -767,6 +769,7 @@ function GraphExplorer({
     }
     if (!previous.has(pathEnd)) {
       setActivePath([]);
+      setPathMessage("Aucun chemin n'existe entre ces deux entités dans les relations actuellement enregistrées.");
       return;
     }
     const result: string[] = [];
@@ -801,14 +804,14 @@ function GraphExplorer({
         <div className="neural-filter-row">
           {filters.map((item) => (
             <button key={item.value} className={filter === item.value ? "neural-filter active" : "neural-filter"}
-              onClick={() => { setFilter(item.value); setActivePath([]); onSelectNode(null); }}>
+              onClick={() => { setFilter(item.value); setActivePath([]); setPathMessage(""); onSelectNode(null); }}>
               {item.label}
             </button>
           ))}
         </div>
         <label className="neural-search">
           <Search size={16} />
-          <input value={search} onChange={(event) => { setSearch(event.target.value); setActivePath([]); }}
+          <input value={search} onChange={(event) => { setSearch(event.target.value); setActivePath([]); setPathMessage(""); }}
             placeholder="Rechercher dans les connaissances…" />
           {search && <button type="button" onClick={() => setSearch("")} aria-label="Effacer"><X size={14} /></button>}
         </label>
@@ -829,6 +832,10 @@ function GraphExplorer({
         {activePath.length > 0 && <button className="path-clear" onClick={() => setActivePath([])}>Effacer</button>}
       </div>
 
+      {pathMessage && <div className="path-message" role="status">{pathMessage}</div>}
+      {activePath.length > 0 && <div className="path-message path-success" role="status">
+        Chemin trouvé : {activePath.map((id) => graph?.nodes.find((node) => node.id === id)?.name ?? id).join(" → ")}
+      </div>}
       <div className="neural-stats">
         <span><strong>{visibleGraph.nodes.length}</strong> entités visibles</span>
         <span><strong>{visibleGraph.edges.length}</strong> relations visibles</span>
