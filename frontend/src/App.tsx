@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Wrench,
   X,
 } from "lucide-react";
@@ -32,11 +33,12 @@ import {
 
 import "@xyflow/react/dist/style.css";
 import { computeHybridLayout, expandSearchContext, findDirectedPath } from "./features/graph/graphAlgorithms";
+import MultiCriteriaEvaluation from "./features/multicriteria/MultiCriteriaEvaluation";
 
 import "./App.css";
 import "./neural-theme.css";
 
-type View = "dashboard" | "graph" | "pathologies";
+type View = "dashboard" | "graph" | "pathologies" | "multicriteria";
 type GraphFilter = "all" | "pathologies" | "causes" | "methods" | "solutions";
 
 type Health = {
@@ -54,12 +56,16 @@ type GraphItem = {
   name: string;
   description?: string;
   category?: string;
+  direction?: string;
+  weight?: number;
+  unit?: string;
 };
 
 type GraphEdge = {
   source: string;
   target: string;
   type: string;
+  score?: number;
 };
 
 type KnowledgeGraph = {
@@ -94,20 +100,24 @@ type FlowNode = Node<FlowData>;
 
 const TYPE_NAMES: Record<string, string> = {
   Project: "Projet",
+  Dataset: "Jeu de données",
   Module: "Module",
   Pathology: "Pathologie",
   Cause: "Cause possible",
   DiagnosticMethod: "Investigation",
   RepairSolution: "Solution envisageable",
+  Criterion: "Critère d’évaluation",
 };
 
 const TYPE_COLORS: Record<string, { bg: string; border: string; text: string; size: number }> = {
   Project: { bg: "#1e3a8a", border: "#93c5fd", text: "#ffffff", size: 118 },
+  Dataset: { bg: "#475569", border: "#cbd5e1", text: "#ffffff", size: 96 },
   Module: { bg: "#334155", border: "#cbd5e1", text: "#ffffff", size: 96 },
   Pathology: { bg: "#ef4444", border: "#fecaca", text: "#ffffff", size: 112 },
   Cause: { bg: "#f59e0b", border: "#fde68a", text: "#ffffff", size: 88 },
   DiagnosticMethod: { bg: "#10b981", border: "#a7f3d0", text: "#ffffff", size: 88 },
   RepairSolution: { bg: "#8b5cf6", border: "#ddd6fe", text: "#ffffff", size: 88 },
+  Criterion: { bg: "#0f766e", border: "#99f6e4", text: "#ffffff", size: 92 },
 };
 
 
@@ -120,6 +130,9 @@ const RELATION_INFO: Record<
     color: "#94a3b8",
     dashed: true,
   },
+  HAS_DATASET: { label: "Projet → Jeu de démonstration", color: "#94a3b8", dashed: true },
+  USES_CRITERION: { label: "Module → Critère", color: "#2dd4bf", dashed: true },
+  RATED_ON: { label: "Solution → Note illustrative → Critère", color: "#0f766e" },
   MAY_BE_ASSOCIATED_WITH: {
     label: "Pathologie → Cause possible",
     color: "#e8b84e",
@@ -272,6 +285,12 @@ function App() {
           >
             <ClipboardList size={18} /><span>Pathologies</span>
           </button>
+          <button
+            className={view === "multicriteria" ? "nav-item active" : "nav-item"}
+            onClick={() => navigate("multicriteria")}
+          >
+            <SlidersHorizontal size={18} /><span>Évaluation multicritère</span>
+          </button>
         </nav>
 
         <div className="sidebar-divider" />
@@ -304,7 +323,9 @@ function App() {
                 ? "Vue d'ensemble"
                 : view === "graph"
                   ? "Graphe de connaissances"
-                  : "Pathologies"}
+                  : view === "pathologies"
+                    ? "Pathologies"
+                    : "Évaluation multicritère"}
             </strong>
           </div>
 
@@ -374,6 +395,10 @@ function App() {
                   selected={currentPathology}
                   onSelect={setSelectedPathology}
                 />
+              )}
+
+              {view === "multicriteria" && (
+                <MultiCriteriaEvaluation graph={graph} pathologies={pathologies} />
               )}
             </>
           )}

@@ -1,5 +1,6 @@
 ﻿import asyncio
 import logging
+import math
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -141,6 +142,7 @@ async def knowledge_graph(request: Request):
             "RETURN labels(source) AS source_labels, "
             "properties(source) AS source_properties, "
             "type(r) AS relation, "
+            "properties(r) AS relationship_properties, "
             "labels(target) AS target_labels, "
             "properties(target) AS target_properties "
             "ORDER BY relation LIMIT 1001"
@@ -160,7 +162,7 @@ async def knowledge_graph(request: Request):
         name = str(node_properties.get("name") or "Sans nom")
         public_properties = {
             key: node_properties[key]
-            for key in ("name", "description", "category")
+            for key in ("name", "description", "category", "direction", "weight", "unit")
             if key in node_properties
         }
 
@@ -181,11 +183,19 @@ async def knowledge_graph(request: Request):
         if not isinstance(relation, str) or not relation:
             continue
 
-        edges.append({
+        edge = {
             "source": f"{source_type}:{source_name}",
             "target": f"{target_type}:{target_name}",
             "type": relation,
-        })
+        }
+        score = properties(row, "relationship_properties").get("score")
+        if isinstance(score, (int, float)) and not isinstance(score, bool):
+            try:
+                if math.isfinite(score):
+                    edge["score"] = score
+            except OverflowError:
+                pass
+        edges.append(edge)
 
     return {
         "node_count": len(nodes),

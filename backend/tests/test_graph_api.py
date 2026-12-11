@@ -15,8 +15,14 @@ class FakeRelateClient:
         if "MATCH (n)" in statement:
             return [
                 {
-                    "labels": ["Pathology"],
-                    "properties": {"name": f"Pathology {index}", "description": "Test"},
+                    "labels": ["Criterion" if index == 0 else "Pathology"],
+                    "properties": {
+                        "name": f"Pathology {index}",
+                        "description": "Test",
+                        "direction": "cost",
+                        "weight": 15,
+                        "unit": "note sur 5",
+                    },
                 }
                 for index in range(self.node_count)
             ]
@@ -26,6 +32,7 @@ class FakeRelateClient:
                     "source_labels": ["Pathology"],
                     "source_properties": {"name": "Pathology 0"},
                     "relation": "MAY_BE_ASSOCIATED_WITH",
+                    "relationship_properties": {"score": index + 1},
                     "target_labels": ["Cause"],
                     "target_properties": {"name": f"Cause {index}"},
                 }
@@ -68,6 +75,10 @@ class KnowledgeGraphEndpointTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(result["nodes"]), 12)
         self.assertEqual(len(result["relationships"]), 18)
+        self.assertEqual(result["nodes"][0]["weight"], 15)
+        self.assertEqual(result["nodes"][0]["direction"], "cost")
+        self.assertEqual(result["nodes"][0]["unit"], "note sur 5")
+        self.assertEqual(result["relationships"][0]["score"], 1)
         self.assertEqual(
             result["truncated"],
             {"nodes": False, "relationships": False},

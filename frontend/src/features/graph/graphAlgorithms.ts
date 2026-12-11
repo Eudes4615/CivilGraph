@@ -29,6 +29,8 @@ export function computeHybridLayout(
     RepairSolution: { x: 40, y: 470 },
     Project: { x: -420, y: 430 },
     Module: { x: 420, y: 420 },
+    Dataset: { x: -800, y: 430 },
+    Criterion: { x: 820, y: 470 },
   };
 
   const points = nodes.map((node, index) => {

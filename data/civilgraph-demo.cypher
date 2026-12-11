@@ -1,100 +1,273 @@
-// CivilGraph demo seed: 23 nodes and 20 relationships.
-// All links are illustrative associations, not confirmed diagnoses or repair advice.
+// CivilGraph reproducible demo graph: 80 nodes and 189 relationships.
+// The supplied knowledge associations and all RATED_ON scores are synthetic illustrations, not validated engineering evidence.
+// Use a fresh Relate database for the published counts; MERGE keeps repeated imports into that database idempotent.
 
-MERGE (n:Pathology {name: 'Fissures diagonales'}) SET
-  n.description = 'Fissures inclinées observées sur un élément ou une paroi ; leur origine dépend du contexte.';
-MERGE (n:Pathology {name: 'Nids de gravier'}) SET
-  n.description = 'Zones localement poreuses ou mal compactées dans le béton.';
-MERGE (n:Pathology {name: 'Désagrégation de surface'}) SET
-  n.description = 'Perte progressive de matière en surface, à caractériser selon le matériau et l’exposition.';
-MERGE (n:Pathology {name: 'Humidité en pied de mur'}) SET
-  n.description = 'Traces d’humidité observées près du bas d’un mur.';
-MERGE (n:Pathology {name: 'Affaissement local'}) SET
-  n.description = 'Déformation ou baisse de niveau localisée à mesurer et à contextualiser.';
-MERGE (n:Pathology {name: 'Fissuration de dallage'}) SET
-  n.description = 'Fissures visibles sur un dallage ; leur activité et leur cause restent à établir.';
-MERGE (n:Pathology {name: 'Déformation de poutre'}) SET
-  n.description = 'Déformation perceptible d’une poutre nécessitant des mesures et une analyse structurelle.';
-MERGE (n:Pathology {name: 'Décollement de revêtement'}) SET
-  n.description = 'Perte d’adhérence d’un revêtement par rapport à son support.';
-
-MERGE (n:Cause {name: 'Retrait du béton'}) SET
-  n.description = 'Variation dimensionnelle du béton pouvant contribuer à certaines fissures.';
-MERGE (n:Cause {name: 'Compactage insuffisant'}) SET
-  n.description = 'Mise en place ou compactage insuffisant du béton frais.';
-MERGE (n:Cause {name: 'Exposition répétée à l’eau'}) SET
-  n.description = 'Apports d’eau répétés susceptibles d’altérer certains matériaux.';
-MERGE (n:Cause {name: 'Drainage insuffisant'}) SET
-  n.description = 'Évacuation de l’eau insuffisante autour ou sous un ouvrage.';
-MERGE (n:Cause {name: 'Déformation du support'}) SET
-  n.description = 'Mouvement ou déformation du support à vérifier par des mesures.';
-
-MERGE (n:DiagnosticMethod {name: 'Inspection visuelle'}) SET
-  n.description = 'Repérage et description des signes visibles ; ne remplace pas les investigations adaptées.';
-MERGE (n:DiagnosticMethod {name: 'Cartographie des fissures'}) SET
-  n.description = 'Relevé de la position, de l’orientation et de l’évolution des fissures.';
-MERGE (n:DiagnosticMethod {name: 'Mesure d’humidité'}) SET
-  n.description = 'Mesure comparative de l’humidité avec une méthode adaptée au matériau.';
-MERGE (n:DiagnosticMethod {name: 'Nivellement de précision'}) SET
-  n.description = 'Mesure de niveaux pour suivre les déplacements et déformations.';
-MERGE (n:DiagnosticMethod {name: 'Sondage au marteau'}) SET
-  n.description = 'Sondage de surface pour repérer des zones pouvant présenter un décollement.';
-
-MERGE (n:RepairSolution {name: 'Réparation locale du béton'}) SET
-  n.description = 'Réparation à définir après caractérisation du support et de l’étendue du désordre.';
-MERGE (n:RepairSolution {name: 'Amélioration du drainage'}) SET
-  n.description = 'Aménagement à étudier pour mieux évacuer l’eau lorsque le diagnostic le justifie.';
-MERGE (n:RepairSolution {name: 'Renforcement à étudier'}) SET
-  n.description = 'Piste à dimensionner par un professionnel après vérification structurelle.';
-MERGE (n:RepairSolution {name: 'Réfection du revêtement'}) SET
-  n.description = 'Réfection à envisager après recherche de la cause de la perte d’adhérence.';
-MERGE (n:RepairSolution {name: 'Suivi instrumenté'}) SET
-  n.description = 'Suivi de l’évolution par des mesures adaptées à l’ouvrage.';
-
-MATCH (p:Pathology {name: 'Fissures diagonales'}), (c:Cause {name: 'Retrait du béton'})
-MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(c);
-MATCH (p:Pathology {name: 'Fissures diagonales'}), (m:DiagnosticMethod {name: 'Cartographie des fissures'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Fissures diagonales'}), (r:RepairSolution {name: 'Suivi instrumenté'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Nids de gravier'}), (c:Cause {name: 'Compactage insuffisant'})
-MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(c);
-MATCH (p:Pathology {name: 'Nids de gravier'}), (m:DiagnosticMethod {name: 'Inspection visuelle'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Nids de gravier'}), (r:RepairSolution {name: 'Réparation locale du béton'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Désagrégation de surface'}), (c:Cause {name: 'Exposition répétée à l’eau'})
-MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(c);
-MATCH (p:Pathology {name: 'Désagrégation de surface'}), (m:DiagnosticMethod {name: 'Inspection visuelle'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Désagrégation de surface'}), (r:RepairSolution {name: 'Réparation locale du béton'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Humidité en pied de mur'}), (c:Cause {name: 'Drainage insuffisant'})
-MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(c);
-MATCH (p:Pathology {name: 'Humidité en pied de mur'}), (m:DiagnosticMethod {name: 'Mesure d’humidité'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Humidité en pied de mur'}), (r:RepairSolution {name: 'Amélioration du drainage'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Affaissement local'}), (c:Cause {name: 'Déformation du support'})
-MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(c);
-MATCH (p:Pathology {name: 'Affaissement local'}), (m:DiagnosticMethod {name: 'Nivellement de précision'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Affaissement local'}), (r:RepairSolution {name: 'Suivi instrumenté'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Fissuration de dallage'}), (m:DiagnosticMethod {name: 'Cartographie des fissures'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-
-MATCH (p:Pathology {name: 'Déformation de poutre'}), (m:DiagnosticMethod {name: 'Nivellement de précision'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Déformation de poutre'}), (r:RepairSolution {name: 'Renforcement à étudier'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
-
-MATCH (p:Pathology {name: 'Décollement de revêtement'}), (m:DiagnosticMethod {name: 'Sondage au marteau'})
-MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(m);
-MATCH (p:Pathology {name: 'Décollement de revêtement'}), (r:RepairSolution {name: 'Réfection du revêtement'})
-MERGE (p)-[:POSSIBLE_TREATMENT]->(r);
+MERGE (n:Pathology {name: 'Fissuration'}) SET n.description = 'Désordre de démonstration : fissuration. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Infiltration d’eau'}) SET n.description = 'Désordre de démonstration : infiltration d’eau. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Corrosion des armatures'}) SET n.description = 'Désordre de démonstration : corrosion des armatures. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Éclatement du béton'}) SET n.description = 'Désordre de démonstration : éclatement du béton. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Affaissement local'}) SET n.description = 'Désordre de démonstration : affaissement local. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Humidité en pied de mur'}) SET n.description = 'Désordre de démonstration : humidité en pied de mur. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Déformation de poutre'}) SET n.description = 'Désordre de démonstration : déformation de poutre. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Nids de gravier'}) SET n.description = 'Désordre de démonstration : nids de gravier. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Décollement de revêtement'}) SET n.description = 'Désordre de démonstration : décollement de revêtement. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Désagrégation de surface'}) SET n.description = 'Désordre de démonstration : désagrégation de surface. La caractérisation dépend de l’ouvrage, du matériau et des observations.';
+MERGE (n:Pathology {name: 'Fissures en escalier'}) SET n.description = 'Exemple synthétique de pathologie : fissures en escalier. À confirmer par inspection et investigation adaptées.';
+MERGE (n:Pathology {name: 'Décollement d’enduit'}) SET n.description = 'Exemple synthétique de pathologie : décollement d’enduit. À confirmer par inspection et investigation adaptées.';
+MERGE (n:Pathology {name: 'Efflorescences'}) SET n.description = 'Exemple synthétique de pathologie : efflorescences. À confirmer par inspection et investigation adaptées.';
+MERGE (n:Pathology {name: 'Flèche excessive de plancher'}) SET n.description = 'Exemple synthétique de pathologie : flèche excessive de plancher. À confirmer par inspection et investigation adaptées.';
+MERGE (n:Pathology {name: 'Faïençage de surface'}) SET n.description = 'Exemple synthétique de pathologie : faïençage de surface. À confirmer par inspection et investigation adaptées.';
+MERGE (n:Cause {name: 'Retrait du béton'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de retrait du béton.';
+MERGE (n:Cause {name: 'Compactage insuffisant'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de compactage insuffisant.';
+MERGE (n:Cause {name: 'Exposition répétée à l’eau'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de exposition répétée à l’eau.';
+MERGE (n:Cause {name: 'Drainage insuffisant'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de drainage insuffisant.';
+MERGE (n:Cause {name: 'Déformation du support'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de déformation du support.';
+MERGE (n:Cause {name: 'Carbonatation du béton'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de carbonatation du béton.';
+MERGE (n:Cause {name: 'Mouvement de fondation'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de mouvement de fondation.';
+MERGE (n:Cause {name: 'Surcharge d’exploitation'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de surcharge d’exploitation.';
+MERGE (n:Cause {name: 'Défaut de mise en œuvre'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de défaut de mise en œuvre.';
+MERGE (n:Cause {name: 'Cycles thermiques'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de cycles thermiques.';
+MERGE (n:Cause {name: 'Ségrégation du béton'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de ségrégation du béton.';
+MERGE (n:Cause {name: 'Mauvaise adhérence'}) SET n.description = 'Hypothèse de cause à examiner dans le contexte de mauvaise adhérence.';
+MERGE (n:Cause {name: 'Humidité capillaire'}) SET n.description = 'Cause illustrative pouvant être examinée selon le contexte : humidité capillaire.';
+MERGE (n:Cause {name: 'Vibration excessive'}) SET n.description = 'Cause illustrative pouvant être examinée selon le contexte : vibration excessive.';
+MERGE (n:Cause {name: 'Défaut de joint'}) SET n.description = 'Cause illustrative pouvant être examinée selon le contexte : défaut de joint.';
+MERGE (n:Cause {name: 'Corrosion galvanique'}) SET n.description = 'Cause illustrative pouvant être examinée selon le contexte : corrosion galvanique.';
+MERGE (n:Cause {name: 'Entretien différé'}) SET n.description = 'Cause illustrative pouvant être examinée selon le contexte : entretien différé.';
+MERGE (n:DiagnosticMethod {name: 'Inspection visuelle'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : inspection visuelle.';
+MERGE (n:DiagnosticMethod {name: 'Cartographie des fissures'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : cartographie des fissures.';
+MERGE (n:DiagnosticMethod {name: 'Mesure d’humidité'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : mesure d’humidité.';
+MERGE (n:DiagnosticMethod {name: 'Nivellement de précision'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : nivellement de précision.';
+MERGE (n:DiagnosticMethod {name: 'Sondage au marteau'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : sondage au marteau.';
+MERGE (n:DiagnosticMethod {name: 'Thermographie infrarouge'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : thermographie infrarouge.';
+MERGE (n:DiagnosticMethod {name: 'Carottage du béton'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : carottage du béton.';
+MERGE (n:DiagnosticMethod {name: 'Mesure du potentiel de corrosion'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : mesure du potentiel de corrosion.';
+MERGE (n:DiagnosticMethod {name: 'Essai de compression'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : essai de compression.';
+MERGE (n:DiagnosticMethod {name: 'Endoscopie'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : endoscopie.';
+MERGE (n:DiagnosticMethod {name: 'Analyse en laboratoire'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : analyse en laboratoire.';
+MERGE (n:DiagnosticMethod {name: 'Essai d’adhérence'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : essai d’adhérence.';
+MERGE (n:DiagnosticMethod {name: 'Relevé géométrique'}) SET n.description = 'Méthode d’investigation présentée à titre éducatif : relevé géométrique.';
+MERGE (n:DiagnosticMethod {name: 'Suivi par fissuromètre'}) SET n.description = 'Méthode illustrative à choisir selon l’ouvrage et les questions de diagnostic : suivi par fissuromètre.';
+MERGE (n:DiagnosticMethod {name: 'Mesure de flèche'}) SET n.description = 'Méthode illustrative à choisir selon l’ouvrage et les questions de diagnostic : mesure de flèche.';
+MERGE (n:DiagnosticMethod {name: 'Relevé photogrammétrique'}) SET n.description = 'Méthode illustrative à choisir selon l’ouvrage et les questions de diagnostic : relevé photogrammétrique.';
+MERGE (n:DiagnosticMethod {name: 'Essai de perméabilité'}) SET n.description = 'Méthode illustrative à choisir selon l’ouvrage et les questions de diagnostic : essai de perméabilité.';
+MERGE (n:DiagnosticMethod {name: 'Mesure de carbonatation'}) SET n.description = 'Méthode illustrative à choisir selon l’ouvrage et les questions de diagnostic : mesure de carbonatation.';
+MERGE (n:RepairSolution {name: 'Réparation locale du béton'}) SET n.description = 'Piste de solution illustrative : réparation locale du béton. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Amélioration du drainage'}) SET n.description = 'Piste de solution illustrative : amélioration du drainage. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Renforcement à étudier'}) SET n.description = 'Piste de solution illustrative : renforcement à étudier. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Réfection du revêtement'}) SET n.description = 'Piste de solution illustrative : réfection du revêtement. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Suivi instrumenté'}) SET n.description = 'Piste de solution illustrative : suivi instrumenté. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Injection de résine'}) SET n.description = 'Piste de solution illustrative : injection de résine. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Passivation des armatures'}) SET n.description = 'Piste de solution illustrative : passivation des armatures. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Reprise en sous-œuvre'}) SET n.description = 'Piste de solution illustrative : reprise en sous-œuvre. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Traitement hydrofuge'}) SET n.description = 'Piste de solution illustrative : traitement hydrofuge. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Réfection de joints'}) SET n.description = 'Piste de solution illustrative : réfection de joints. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Remplacement local du dallage'}) SET n.description = 'Piste de solution illustrative : remplacement local du dallage. Étude et dimensionnement professionnels nécessaires.';
+MERGE (n:RepairSolution {name: 'Injection de fissures'}) SET n.description = 'Piste de solution de démonstration : injection de fissures. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:RepairSolution {name: 'Mortier de réparation adapté'}) SET n.description = 'Piste de solution de démonstration : mortier de réparation adapté. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:RepairSolution {name: 'Protection des armatures'}) SET n.description = 'Piste de solution de démonstration : protection des armatures. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:RepairSolution {name: 'Traitement de surface'}) SET n.description = 'Piste de solution de démonstration : traitement de surface. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:RepairSolution {name: 'Pose d’un joint souple'}) SET n.description = 'Piste de solution de démonstration : pose d’un joint souple. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:RepairSolution {name: 'Réfection de l’étanchéité'}) SET n.description = 'Piste de solution de démonstration : réfection de l’étanchéité. À valider selon le diagnostic et les exigences applicables.';
+MERGE (n:Project {name: 'CivilGraph'}) SET n.description = 'Prototype de graphe de connaissances pour le génie civil.';
+MERGE (n:Module {name: 'Explorateur de graphe'}) SET n.description = 'Module de démonstration CivilGraph : Explorateur de graphe.';
+MERGE (n:Module {name: 'Catalogue des pathologies'}) SET n.description = 'Module de démonstration CivilGraph : Catalogue des pathologies.';
+MERGE (n:Module {name: 'Causes et investigations'}) SET n.description = 'Module de démonstration CivilGraph : Causes et investigations.';
+MERGE (n:Module {name: 'Solutions de réparation'}) SET n.description = 'Module de démonstration CivilGraph : Solutions de réparation.';
+MERGE (n:Module {name: 'MultiCriteriaEvaluation'}) SET n.description = 'Module de démonstration CivilGraph : MultiCriteriaEvaluation.';
+MERGE (n:Dataset {name: 'Jeu de démonstration CivilGraph'}) SET n.description = 'Graphe synthétique pour l’installation reproductible et les tests de l’application.';
+MERGE (n:Criterion {name: 'Efficacité technique'}) SET n.description = 'Adéquation technique estimée pour traiter le désordre.', n.direction = 'benefit', n.weight = 25, n.unit = 'note sur 5';
+MERGE (n:Criterion {name: 'Sécurité'}) SET n.description = 'Contribution illustrative à la réduction du risque pour les usagers.', n.direction = 'benefit', n.weight = 25, n.unit = 'note sur 5';
+MERGE (n:Criterion {name: 'Durabilité'}) SET n.description = 'Durabilité relative estimée de la solution.', n.direction = 'benefit', n.weight = 20, n.unit = 'note sur 5';
+MERGE (n:Criterion {name: 'Coût relatif'}) SET n.description = 'Charge de coût relative (1 = faible, 5 = élevée).', n.direction = 'cost', n.weight = 15, n.unit = 'note sur 5';
+MERGE (n:Criterion {name: 'Durée des travaux'}) SET n.description = 'Durée relative (1 = courte, 5 = longue).', n.direction = 'cost', n.weight = 10, n.unit = 'note sur 5';
+MERGE (n:Criterion {name: 'Impact environnemental'}) SET n.description = 'Impact relatif (1 = faible, 5 = élevé).', n.direction = 'cost', n.weight = 5, n.unit = 'note sur 5';
+MATCH (s:Project {name: 'CivilGraph'}), (t:Module {name: 'Explorateur de graphe'}) MERGE (s)-[:HAS_MODULE]->(t);
+MATCH (s:Project {name: 'CivilGraph'}), (t:Module {name: 'Catalogue des pathologies'}) MERGE (s)-[:HAS_MODULE]->(t);
+MATCH (s:Project {name: 'CivilGraph'}), (t:Module {name: 'Causes et investigations'}) MERGE (s)-[:HAS_MODULE]->(t);
+MATCH (s:Project {name: 'CivilGraph'}), (t:Module {name: 'Solutions de réparation'}) MERGE (s)-[:HAS_MODULE]->(t);
+MATCH (s:Project {name: 'CivilGraph'}), (t:Module {name: 'MultiCriteriaEvaluation'}) MERGE (s)-[:HAS_MODULE]->(t);
+MATCH (s:Project {name: 'CivilGraph'}), (t:Dataset {name: 'Jeu de démonstration CivilGraph'}) MERGE (s)-[:HAS_DATASET]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Module {name: 'MultiCriteriaEvaluation'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[:USES_CRITERION]->(t);
+MATCH (s:Pathology {name: 'Fissuration'}), (t:Cause {name: 'Retrait du béton'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Fissuration'}), (t:Cause {name: 'Surcharge d’exploitation'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Fissuration'}), (t:DiagnosticMethod {name: 'Inspection visuelle'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Fissuration'}), (t:RepairSolution {name: 'Réparation locale du béton'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Fissuration'}), (t:RepairSolution {name: 'Reprise en sous-œuvre'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Infiltration d’eau'}), (t:Cause {name: 'Compactage insuffisant'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Infiltration d’eau'}), (t:Cause {name: 'Défaut de mise en œuvre'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Infiltration d’eau'}), (t:DiagnosticMethod {name: 'Cartographie des fissures'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Infiltration d’eau'}), (t:RepairSolution {name: 'Amélioration du drainage'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Infiltration d’eau'}), (t:RepairSolution {name: 'Traitement hydrofuge'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Corrosion des armatures'}), (t:Cause {name: 'Exposition répétée à l’eau'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Corrosion des armatures'}), (t:Cause {name: 'Cycles thermiques'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Corrosion des armatures'}), (t:DiagnosticMethod {name: 'Mesure d’humidité'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Corrosion des armatures'}), (t:RepairSolution {name: 'Renforcement à étudier'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Corrosion des armatures'}), (t:RepairSolution {name: 'Réfection de joints'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Éclatement du béton'}), (t:Cause {name: 'Drainage insuffisant'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Éclatement du béton'}), (t:Cause {name: 'Ségrégation du béton'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Éclatement du béton'}), (t:DiagnosticMethod {name: 'Nivellement de précision'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Éclatement du béton'}), (t:RepairSolution {name: 'Réfection du revêtement'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Éclatement du béton'}), (t:RepairSolution {name: 'Remplacement local du dallage'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Affaissement local'}), (t:Cause {name: 'Déformation du support'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Affaissement local'}), (t:Cause {name: 'Mauvaise adhérence'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Affaissement local'}), (t:DiagnosticMethod {name: 'Sondage au marteau'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Affaissement local'}), (t:RepairSolution {name: 'Suivi instrumenté'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Affaissement local'}), (t:RepairSolution {name: 'Injection de fissures'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Humidité en pied de mur'}), (t:Cause {name: 'Carbonatation du béton'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Humidité en pied de mur'}), (t:Cause {name: 'Humidité capillaire'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Humidité en pied de mur'}), (t:DiagnosticMethod {name: 'Thermographie infrarouge'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Humidité en pied de mur'}), (t:RepairSolution {name: 'Injection de résine'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Humidité en pied de mur'}), (t:RepairSolution {name: 'Mortier de réparation adapté'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Déformation de poutre'}), (t:Cause {name: 'Mouvement de fondation'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Déformation de poutre'}), (t:Cause {name: 'Vibration excessive'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Déformation de poutre'}), (t:DiagnosticMethod {name: 'Carottage du béton'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Déformation de poutre'}), (t:RepairSolution {name: 'Passivation des armatures'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Déformation de poutre'}), (t:RepairSolution {name: 'Protection des armatures'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Nids de gravier'}), (t:Cause {name: 'Surcharge d’exploitation'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Nids de gravier'}), (t:Cause {name: 'Défaut de joint'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Nids de gravier'}), (t:DiagnosticMethod {name: 'Mesure du potentiel de corrosion'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Nids de gravier'}), (t:RepairSolution {name: 'Reprise en sous-œuvre'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Nids de gravier'}), (t:RepairSolution {name: 'Traitement de surface'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Décollement de revêtement'}), (t:Cause {name: 'Défaut de mise en œuvre'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Décollement de revêtement'}), (t:Cause {name: 'Corrosion galvanique'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Décollement de revêtement'}), (t:DiagnosticMethod {name: 'Essai de compression'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Décollement de revêtement'}), (t:RepairSolution {name: 'Traitement hydrofuge'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Décollement de revêtement'}), (t:RepairSolution {name: 'Pose d’un joint souple'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Désagrégation de surface'}), (t:Cause {name: 'Cycles thermiques'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Désagrégation de surface'}), (t:Cause {name: 'Entretien différé'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Désagrégation de surface'}), (t:DiagnosticMethod {name: 'Endoscopie'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Désagrégation de surface'}), (t:RepairSolution {name: 'Réfection de joints'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Désagrégation de surface'}), (t:RepairSolution {name: 'Réfection de l’étanchéité'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Fissures en escalier'}), (t:Cause {name: 'Ségrégation du béton'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Fissures en escalier'}), (t:Cause {name: 'Retrait du béton'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Fissures en escalier'}), (t:DiagnosticMethod {name: 'Analyse en laboratoire'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Fissures en escalier'}), (t:RepairSolution {name: 'Remplacement local du dallage'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Fissures en escalier'}), (t:RepairSolution {name: 'Réparation locale du béton'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Décollement d’enduit'}), (t:Cause {name: 'Mauvaise adhérence'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Décollement d’enduit'}), (t:Cause {name: 'Compactage insuffisant'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Décollement d’enduit'}), (t:DiagnosticMethod {name: 'Essai d’adhérence'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Décollement d’enduit'}), (t:RepairSolution {name: 'Injection de fissures'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Décollement d’enduit'}), (t:RepairSolution {name: 'Amélioration du drainage'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Efflorescences'}), (t:Cause {name: 'Humidité capillaire'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Efflorescences'}), (t:Cause {name: 'Exposition répétée à l’eau'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Efflorescences'}), (t:DiagnosticMethod {name: 'Relevé géométrique'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Efflorescences'}), (t:RepairSolution {name: 'Mortier de réparation adapté'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Efflorescences'}), (t:RepairSolution {name: 'Renforcement à étudier'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Flèche excessive de plancher'}), (t:Cause {name: 'Vibration excessive'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Flèche excessive de plancher'}), (t:Cause {name: 'Drainage insuffisant'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Flèche excessive de plancher'}), (t:DiagnosticMethod {name: 'Suivi par fissuromètre'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Flèche excessive de plancher'}), (t:RepairSolution {name: 'Protection des armatures'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Flèche excessive de plancher'}), (t:RepairSolution {name: 'Réfection du revêtement'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Faïençage de surface'}), (t:Cause {name: 'Défaut de joint'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Faïençage de surface'}), (t:Cause {name: 'Déformation du support'}) MERGE (s)-[:MAY_BE_ASSOCIATED_WITH]->(t);
+MATCH (s:Pathology {name: 'Faïençage de surface'}), (t:DiagnosticMethod {name: 'Mesure de flèche'}) MERGE (s)-[:CAN_BE_INVESTIGATED_BY]->(t);
+MATCH (s:Pathology {name: 'Faïençage de surface'}), (t:RepairSolution {name: 'Traitement de surface'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:Pathology {name: 'Faïençage de surface'}), (t:RepairSolution {name: 'Suivi instrumenté'}) MERGE (s)-[:POSSIBLE_TREATMENT]->(t);
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 5;
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Réparation locale du béton'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 1;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Amélioration du drainage'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Renforcement à étudier'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Réfection du revêtement'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Suivi instrumenté'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de résine'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Passivation des armatures'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 5;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 5;
+MATCH (s:RepairSolution {name: 'Reprise en sous-œuvre'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Traitement hydrofuge'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection de joints'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Remplacement local du dallage'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Injection de fissures'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Mortier de réparation adapté'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Protection des armatures'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Traitement de surface'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Pose d’un joint souple'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 2;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Efficacité technique'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Sécurité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Durabilité'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 5;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Coût relatif'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Durée des travaux'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 4;
+MATCH (s:RepairSolution {name: 'Réfection de l’étanchéité'}), (t:Criterion {name: 'Impact environnemental'}) MERGE (s)-[r:RATED_ON]->(t) SET r.score = 3;

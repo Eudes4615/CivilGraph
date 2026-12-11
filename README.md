@@ -1,23 +1,28 @@
 ﻿# CivilGraph
 
-CivilGraph est une application de connaissance et d'exploration des pathologies des ouvrages de génie civil. Elle utilise Relate pour stocker et interroger les relations entre pathologies, causes possibles, méthodes d'investigation et pistes de réparation.
+CivilGraph est une application de connaissance et d’exploration des pathologies des ouvrages de génie civil. Elle relie les pathologies à des causes possibles, des méthodes d’investigation et des pistes de réparation dans une base Relate.
 
 ## Architecture
 
 - **Relate** stocke le graphe de connaissances.
-- **FastAPI** fournit l'API applicative en Python.
+- **FastAPI** fournit une API applicative en lecture seule.
 - **HTTP Query API v2** relie le backend à Relate.
-- **React, TypeScript et React Flow** fournissent l'explorateur web. Le calcul du layout et des chemins s'exécute dans le navigateur.
+- **React, TypeScript et React Flow** fournissent le tableau de bord, le catalogue des pathologies et l’explorateur du graphe.
+- **MultiCriteriaEvaluation** classe les solutions à partir de critères, de notes et de poids explicites. Le calcul s’exécute dans le navigateur; aucun modèle d’IA n’est appelé à l’exécution.
 
-## Graphe de démonstration
+## Comptes du graphe
 
-Le dépôt contient un jeu de démonstration synthétique dans [`data/civilgraph-demo.cypher`](data/civilgraph-demo.cypher). Il crée 23 nœuds et 20 relations avec `MERGE`, donc peut être exécuté plusieurs fois sans dupliquer ces éléments. Les liens sont des associations illustratives, pas des diagnostics confirmés ni des prescriptions de réparation.
+Le socle du projet a été rapporté comme comportant 53 nœuds. Le dépôt publie maintenant un seed de démonstration élargi et reproductible qui crée **80 nœuds et 189 relations** dans une base Relate neuve. Ce seed est un jeu distinct destiné à la démo : ses associations et ses notes sont synthétiques, pas une copie vérifiée de la base de travail historique.
+
+Le jeu élargi comprend 15 pathologies, 17 causes, 18 méthodes d’investigation, 17 solutions, le projet et ses cinq modules, un nœud de jeu de données et six critères. Les relations `RATED_ON` portent 102 notes fictives, une par couple solution–critère. Le compte exact a été vérifié avec Relate v1.6.0.
+
+Le fichier [`data/civilgraph-demo.cypher`](data/civilgraph-demo.cypher) utilise `MERGE` pour que les imports répétés dans la même base ne créent pas de doublons. Pour reproduire les comptes indiqués, créez une base neuve sous le chemin `data/civilgraph-demo-v2`.
 
 ## Installer Relate
 
-CivilGraph utilise le CLI et le serveur HTTP de Relate. Installez une version de Relate depuis le [dépôt officiel](https://github.com/relatedb/relate). L'installateur télécharge et exécute un script : lisez-le avant de l'exécuter si vous souhaitez en vérifier le contenu.
+CivilGraph utilise le CLI et le serveur HTTP de Relate. Installez une version de Relate depuis le [dépôt officiel](https://github.com/relatedb/relate). L’installateur télécharge et exécute un script; examinez-le avant de le lancer si vous souhaitez en vérifier le contenu.
 
-Sous Linux ou macOS, téléchargez puis examinez le script avant de l'exécuter :
+Sous Linux ou macOS :
 
 ```bash
 curl -fsSLo install-relate.sh https://relatedb.ai/install.sh
@@ -26,7 +31,7 @@ sh install-relate.sh
 relate --version
 ```
 
-Sous Windows, ouvrez PowerShell, téléchargez et examinez l'installateur, puis exécutez-le :
+Sous Windows PowerShell :
 
 ```powershell
 Invoke-WebRequest https://relatedb.ai/install.ps1 -OutFile install-relate.ps1
@@ -37,31 +42,32 @@ relate --version
 
 ## Initialiser la base de démonstration
 
-Depuis la racine du dépôt, créez le graphe dans un magasin Relate local. Si le dossier existe déjà et contient des données, choisissez un autre chemin pour repartir d'une base neuve.
+Utilisez un nouveau répertoire. Ne réutilisez pas une base contenant les données du précédent seed `23/20` si vous voulez obtenir les comptes `80/189`.
 
-Linux ou macOS :
+Linux ou macOS, depuis la racine du dépôt :
 
 ```bash
-relate -d ./data/civilgraph-demo "$(cat data/civilgraph-demo.cypher)"
+relate --database ./data/civilgraph-demo-v2 -c "$(cat data/civilgraph-demo.cypher)"
 ```
 
 Windows PowerShell :
 
 ```powershell
-relate -d .\data\civilgraph-demo (Get-Content -Raw .\data\civilgraph-demo.cypher)
+$seed = Get-Content -Raw .\data\civilgraph-demo.cypher
+relate --database .\data\civilgraph-demo-v2 -c $seed
 ```
 
-Cette commande exécute le fichier Cypher sur le magasin local `data/civilgraph-demo`. Le jeu de démonstration contient des valeurs fictives et des relations indicatives.
+Le seed contient des associations illustratives, pas des diagnostics ni des prescriptions confirmées. Les notes du classement sont elles aussi fictives.
 
-## Démarrer Relate, l'API et l'interface
+## Démarrer Relate, l’API et l’interface
 
-Lancez le serveur Relate depuis la racine du dépôt et laissez ce terminal ouvert. Relate écoute sur l'API HTTP au port `7474`. Par défaut, le CLI génère des identifiants et les écrit dans `data/civilgraph-demo.auth-token`.
+Lancez le serveur Relate depuis la racine du dépôt et laissez ce terminal ouvert. Relate écoute sur le port HTTP `7474` et crée un fichier d’identification `data/civilgraph-demo-v2.auth-token`.
 
 ```bash
-relate serve --database ./data/civilgraph-demo --http 7474
+relate serve --database ./data/civilgraph-demo-v2 --http 7474
 ```
 
-Dans un deuxième terminal, créez l'environnement Python et installez le backend. Python 3.12 est utilisé par la CI du dépôt.
+Dans un deuxième terminal, créez l’environnement Python et installez le backend. Python 3.12 est utilisé par la CI du dépôt.
 
 Linux ou macOS :
 
@@ -81,22 +87,22 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Dans `.env`, vérifiez les valeurs suivantes. Le chemin `RELATE_AUTH_FILE` doit désigner le fichier créé par Relate et rester local à votre machine.
+Dans `.env`, adaptez `RELATE_AUTH_FILE` pour qu’il pointe vers le fichier de jeton créé par Relate. Gardez `.env` et le jeton sur votre machine.
 
 ```dotenv
 RELATE_URL=http://127.0.0.1:7474
 RELATE_NAMESPACE=neo4j
-RELATE_AUTH_FILE=./data/civilgraph-demo.auth-token
+RELATE_AUTH_FILE=./data/civilgraph-demo-v2.auth-token
 CIVILGRAPH_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-Démarrez ensuite le backend depuis la racine du dépôt :
+Démarrez l’API depuis la racine du dépôt :
 
 ```bash
 python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-Dans un troisième terminal, installez et démarrez l'interface :
+Dans un troisième terminal, démarrez l’interface :
 
 ```bash
 cd frontend
@@ -104,18 +110,28 @@ npm ci
 npm run dev
 ```
 
-Ouvrez <http://127.0.0.1:5173>. Vérifiez la connexion à Relate en ouvrant <http://127.0.0.1:8000/api/health>. La réponse doit indiquer `"status":"ok"`, `"relate":"connected"`, `"node_count":23` et `"relationship_count":20`.
+Ouvrez <http://127.0.0.1:5173>. Vérifiez la connexion à Relate sur <http://127.0.0.1:8000/api/health>. Avec le seed neuf, la réponse doit indiquer `"status":"ok"`, `"relate":"connected"`, `"node_count":80` et `"relationship_count":189`.
+
+## Évaluation multicritère
+
+L’écran **Évaluation multicritère** compare les solutions reliées à une pathologie, ou toutes les solutions du graphe. Il affiche les notes brutes, les contributions pondérées de chaque critère, le score sur 100 et un classement.
+
+Chaque note est une valeur de démonstration de 1 à 5. Le calcul suppose que les écarts entre deux notes successives sont comparables. Les critères à maximiser sont normalisés par `(note − 1) / 4`; ceux à minimiser par `(5 − note) / 4`. CivilGraph normalise les poids saisis par leur somme, puis calcule la somme pondérée. Une option à laquelle il manque une note est écartée. Une somme de poids nulle suspend le calcul.
+
+La plage de rang compare le classement de base à des scénarios où chaque poids varie séparément de ±10 points, puis est renormalisé. Cette sensibilité univariée aide à voir si le classement réagit aux préférences saisies; elle ne couvre pas toutes les combinaisons de poids possibles. Les poids, critères et notes doivent être adaptés au projet et validés avant toute utilisation réelle. Les résultats sont une aide exploratoire, pas un avis d’ingénieur ni une recommandation de réparation.
+
+La méthode et ses limites sont décrites dans [`docs/MULTICRITERIA_METHOD.md`](docs/MULTICRITERIA_METHOD.md). Les sources de conception incluent le [guide MCDA de l’Analysis Function du gouvernement britannique](https://analysisfunction.civilservice.gov.uk/policy-store/an-introductory-guide-to-mcda/), une [étude de méthodes de réparation de talus](https://doi.org/10.1080/10286608.2021.1923699), une [comparaison de méthodes de priorisation de réhabilitation](https://www.mdpi.com/2073-4441/9/2/68) et une [revue de la maintenance des bâtiments](https://www.mdpi.com/2075-5309/15/18/3258).
 
 ## Vérifications automatisées
 
-Depuis la racine du dépôt, exécutez les tests du backend :
+Depuis la racine du dépôt, exécutez les tests backend :
 
 ```bash
 python -m pip install -r requirements.txt
 PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 ```
 
-Dans `frontend`, vérifiez la compilation, les tests du graphe et le lint :
+Dans `frontend`, compilez, testez et vérifiez le lint :
 
 ```bash
 npm ci
@@ -126,16 +142,20 @@ npm run lint
 
 ## API
 
-- `GET /api/health` : état du backend, connexion Relate et compteurs du graphe.
-- `GET /api/knowledge/graph` : nœuds et relations, avec métadonnées de troncature si les limites sont dépassées.
-- `GET /api/pathologies` : pathologies et liens associés.
-- `GET /api/pathologies/{pathology_name}` : détail d'une pathologie.
-- `/docs` : documentation interactive FastAPI.
+- `GET /api/health` renvoie l’état du backend, la connexion Relate et les comptes du graphe.
+- `GET /api/knowledge/graph` renvoie les nœuds, les relations, leurs métadonnées publiques et les indicateurs de troncature. Pour `RATED_ON`, l’API expose la note numérique `score`.
+- `GET /api/pathologies` renvoie les pathologies et leurs relations de connaissance.
+- `GET /api/pathologies/{pathology_name}` renvoie le détail d’une pathologie.
+- `/docs` ouvre la documentation interactive FastAPI.
 
 ## Sécurité et portée des données
 
-Le backend n'expose pas de route d'exécution Cypher libre. Ses requêtes sont définies dans le code et les routes applicatives sont en lecture seule. Le fichier `.env` et le fichier `*.auth-token` ne doivent jamais être publiés. Le jeu fourni sert à explorer les fonctions de l'application et ne constitue pas un référentiel technique validé.
+Le backend n’expose pas de route d’exécution Cypher libre. Ses requêtes sont définies dans le code et les routes applicatives sont en lecture seule. Ne publiez jamais le fichier `.env` ni un fichier `*.auth-token`. Les données du seed servent à explorer les fonctions de l’application; elles ne forment pas un référentiel technique validé.
 
 ## Explorateur du graphe
 
-La branche `main` inclut l'explorateur hybride : layout déterministe par communautés, recherche avec voisinage direct, plus court chemin orienté, inspecteur contextuel et filtres par famille. L'interface manipule les données reçues de l'API et ne modifie pas la base Relate.
+L’explorateur propose un layout déterministe par communautés, la recherche avec voisinage direct, le plus court chemin orienté, un inspecteur contextuel et des filtres par famille. L’interface lit les données reçues de l’API et ne modifie pas la base Relate.
+
+## Déclaration d’utilisation de l’IA
+
+La déclaration complète, en anglais et prête à coller sur Devpost, se trouve dans [`docs/DEVPOST_AI_DISCLOSURE.md`](docs/DEVPOST_AI_DISCLOSURE.md). Elle couvre les contributions de ChatGPT et Manus, la génération du seed synthétique et l’absence d’appel à un modèle d’IA dans l’application à l’exécution.
