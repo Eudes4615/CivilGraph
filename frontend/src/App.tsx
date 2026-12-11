@@ -59,6 +59,11 @@ type GraphItem = {
   direction?: string;
   weight?: number;
   unit?: string;
+  url?: string;
+  title?: string;
+  organization?: string;
+  publication_date?: string;
+  repair_evidence_status?: string;
 };
 
 type GraphEdge = {
@@ -66,6 +71,13 @@ type GraphEdge = {
   target: string;
   type: string;
   score?: number;
+  scope?: string;
+  limitation?: string;
+  evidence_title?: string;
+  evidence_organization?: string;
+  evidence_url?: string;
+  evidence_source?: string;
+  evidence_status?: string;
 };
 
 type KnowledgeGraph = {
@@ -80,6 +92,13 @@ type KnowledgeGraph = {
 type RelatedItem = {
   name: string;
   category?: string;
+  scope?: string;
+  limitation?: string;
+  evidence_title?: string;
+  evidence_organization?: string;
+  evidence_url?: string;
+  evidence_source?: string;
+  evidence_status?: string;
 };
 
 type Pathology = {
@@ -88,6 +107,7 @@ type Pathology = {
   possible_causes: RelatedItem[];
   investigation_methods: RelatedItem[];
   possible_treatments: RelatedItem[];
+  repair_evidence_status?: string;
 };
 
 type FlowData = {
@@ -107,6 +127,7 @@ const TYPE_NAMES: Record<string, string> = {
   DiagnosticMethod: "Investigation",
   RepairSolution: "Solution envisageable",
   Criterion: "Critère d’évaluation",
+  EvidenceSource: "Source technique",
 };
 
 const TYPE_COLORS: Record<string, { bg: string; border: string; text: string; size: number }> = {
@@ -118,6 +139,7 @@ const TYPE_COLORS: Record<string, { bg: string; border: string; text: string; si
   DiagnosticMethod: { bg: "#10b981", border: "#a7f3d0", text: "#ffffff", size: 88 },
   RepairSolution: { bg: "#8b5cf6", border: "#ddd6fe", text: "#ffffff", size: 88 },
   Criterion: { bg: "#0f766e", border: "#99f6e4", text: "#ffffff", size: 92 },
+  EvidenceSource: { bg: "#2563eb", border: "#bfdbfe", text: "#ffffff", size: 96 },
 };
 
 
@@ -143,8 +165,13 @@ const RELATION_INFO: Record<
     dashed: true,
   },
   POSSIBLE_TREATMENT: {
-    label: "Pathologie → Solution envisageable",
+    label: "Pathologie → Réparation documentée (contexte limité)",
     color: "#a78bfa",
+  },
+  DOCUMENTED_BY: {
+    label: "Solution → Source technique",
+    color: "#60a5fa",
+    dashed: true,
   },
 };
 
@@ -608,7 +635,7 @@ function GraphExplorer({
 
   const visibleGraph = useMemo(() => {
     if (!graph) return { nodes: [] as GraphItem[], edges: [] as GraphEdge[] };
-    const allowedByFilter: Record<GraphFilter, string[]> = { all: Object.keys(TYPE_NAMES), pathologies: ["Pathology"], causes: ["Pathology", "Cause"], methods: ["Pathology", "DiagnosticMethod"], solutions: ["Pathology", "RepairSolution"] };
+    const allowedByFilter: Record<GraphFilter, string[]> = { all: Object.keys(TYPE_NAMES), pathologies: ["Pathology"], causes: ["Pathology", "Cause"], methods: ["Pathology", "DiagnosticMethod"], solutions: ["Pathology", "RepairSolution", "EvidenceSource"] };
     const allowed = new Set(allowedByFilter[filter]);
     const candidates = graph.nodes.filter((node) => allowed.has(node.type));
     const term = search.trim().toLocaleLowerCase("fr");
@@ -840,10 +867,15 @@ function GraphExplorer({
               <h3>{selectedNode.name}</h3>
               {selectedNode.description && <p className="inspector-description">{selectedNode.description}</p>}
               {selectedNode.category && <div className="detail-chip">{selectedNode.category}</div>}
+              {selectedNode.type === "EvidenceSource" && selectedNode.url && (
+                <a className="source-link" href={selectedNode.url} target="_blank" rel="noreferrer">
+                  Ouvrir la source : {selectedNode.title ?? selectedNode.name}
+                </a>
+              )}
               {selectedPathologyData && <div className="inspector-sections">
                 <RelatedList title="Causes possibles" items={selectedPathologyData.possible_causes} empty="Aucune relation enregistrée." />
                 <RelatedList title="Méthodes d'investigation" items={selectedPathologyData.investigation_methods} empty="Aucune méthode enregistrée." />
-                <RelatedList title="Solutions envisageables" items={selectedPathologyData.possible_treatments} empty="Aucune solution enregistrée." />
+                <RelatedList title="Réparations documentées dans leur contexte" items={selectedPathologyData.possible_treatments} empty="Aucune réparation documentée dans cette version du graphe." />
               </div>}
               <div className="inspector-note"><CircleAlert size={15} /><span>Les connexions représentent des associations de connaissance. Elles ne constituent pas des diagnostics ou prescriptions confirmés.</span></div>
             </>
@@ -881,8 +913,18 @@ function RelatedList({
         items.map((item) => (
           <div className="related-item" key={item.name}>
             <span className="related-bullet" />
-            <span>{item.name}</span>
-            {item.category && <small>{item.category}</small>}
+            <div className="related-copy">
+              <span>{item.name}</span>
+              {item.category && <small>{item.category}</small>}
+              {item.scope && <small><strong>Contexte :</strong> {item.scope}</small>}
+              {item.limitation && <small><strong>Limite :</strong> {item.limitation}</small>}
+              {item.evidence_url && (
+                <a href={item.evidence_url} target="_blank" rel="noreferrer">
+                  Source : {item.evidence_title ?? item.evidence_source ?? "document technique"}
+                  {item.evidence_organization ? ` · ${item.evidence_organization}` : ""}
+                </a>
+              )}
+            </div>
           </div>
         ))
       ) : (
@@ -955,7 +997,14 @@ function PathologiesPage({
 
               <RelatedList title="Causes possibles" items={selected.possible_causes} empty="Aucune cause associée dans le graphe." />
               <RelatedList title="Méthodes d'investigation" items={selected.investigation_methods} empty="Aucune méthode associée dans le graphe." />
-              <RelatedList title="Solutions envisageables" items={selected.possible_treatments} empty="Aucune solution associée dans le graphe." />
+              <RelatedList title="Réparations documentées dans leur contexte" items={selected.possible_treatments} empty="Aucune réparation documentée dans cette version du graphe." />
+
+              {selected.repair_evidence_status === "no_documented_repair" && (
+                <div className="scientific-warning" role="status">
+                  <CircleAlert size={17} />
+                  <div><strong>Pas d’option de réparation retenue</strong><p>Les sources consultées ne documentent pas ici de méthode adaptée au seul intitulé de la pathologie. Le graphe n’invente pas de solution.</p></div>
+                </div>
+              )}
 
               <div className="scientific-warning">
                 <CircleAlert size={17} />

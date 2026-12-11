@@ -12,11 +12,11 @@ CivilGraph est une application de connaissance et d’exploration des pathologie
 
 ## Comptes du graphe
 
-Le socle du projet a été rapporté comme comportant 53 nœuds. Le dépôt publie maintenant un seed de démonstration élargi et reproductible qui crée **80 nœuds et 189 relations** dans une base Relate neuve. Ce seed est un jeu distinct destiné à la démo : ses associations et ses notes sont synthétiques, pas une copie vérifiée de la base de travail historique.
+Le socle du projet a été rapporté comme comportant 53 nœuds. Le dépôt publie maintenant un seed de démonstration élargi et reproductible qui crée **89 nœuds et 195 relations** dans une base Relate neuve. Ce seed est distinct de la base de travail historique. Les associations causes-investigations et les notes sont synthétiques. Les liens de réparation portent des sources techniques et leurs contextes d’application.
 
-Le jeu élargi comprend 15 pathologies, 17 causes, 18 méthodes d’investigation, 17 solutions, le projet et ses cinq modules, un nœud de jeu de données et six critères. Les relations `RATED_ON` portent 102 notes fictives, une par couple solution–critère. Le compte exact a été vérifié avec Relate v1.6.0.
+Le jeu comprend 15 pathologies, 17 causes, 18 méthodes d’investigation, 17 solutions de réparation, neuf nœuds de sources, le projet et ses cinq modules, un nœud de jeu de données et six critères. Il contient 19 liens `POSSIBLE_TREATMENT`, 17 liens `DOCUMENTED_BY` et 102 notes `RATED_ON` fictives. Une pathologie sans option suffisamment documentée n’a pas de traitement attribué. Les sources, contextes et limites figurent dans le graphe et dans [`docs/REPARATIONS_DOCUMENTEES.md`](docs/REPARATIONS_DOCUMENTEES.md).
 
-Le fichier [`data/civilgraph-demo.cypher`](data/civilgraph-demo.cypher) utilise `MERGE` pour que les imports répétés dans la même base ne créent pas de doublons. Pour reproduire les comptes indiqués, créez une base neuve sous le chemin `data/civilgraph-demo-v2`.
+Le fichier [`data/civilgraph-demo.cypher`](data/civilgraph-demo.cypher) utilise `MERGE` pour que les imports répétés dans la même base ne créent pas de doublons. Pour reproduire les comptes indiqués, créez une base vide sous le chemin `data/civilgraph-demo-v3`.
 
 ## Installer Relate
 
@@ -42,29 +42,29 @@ relate --version
 
 ## Initialiser la base de démonstration
 
-Utilisez un nouveau répertoire. Ne réutilisez pas une base contenant les données du précédent seed `23/20` si vous voulez obtenir les comptes `80/189`.
+Utilisez un nouveau répertoire. Ne réutilisez pas une base contenant une version précédente du seed si vous voulez obtenir les comptes `89/195`.
 
 Linux ou macOS, depuis la racine du dépôt :
 
 ```bash
-relate --database ./data/civilgraph-demo-v2 -c "$(cat data/civilgraph-demo.cypher)"
+relate --database ./data/civilgraph-demo-v3 -c "$(cat data/civilgraph-demo.cypher)"
 ```
 
 Windows PowerShell :
 
 ```powershell
 $seed = Get-Content -Raw .\data\civilgraph-demo.cypher
-relate --database .\data\civilgraph-demo-v2 -c $seed
+relate --database .\data\civilgraph-demo-v3 -c $seed
 ```
 
-Le seed contient des associations illustratives, pas des diagnostics ni des prescriptions confirmées. Les notes du classement sont elles aussi fictives.
+Les liens réparation-source indiquent le domaine décrit par le document, pas une prescription pour un ouvrage particulier. Les causes et investigations restent illustratives. Les notes du classement sont fictives et ne sont pas dérivées des sources techniques.
 
 ## Démarrer Relate, l’API et l’interface
 
-Lancez le serveur Relate depuis la racine du dépôt et laissez ce terminal ouvert. Relate écoute sur le port HTTP `7474` et crée un fichier d’identification `data/civilgraph-demo-v2.auth-token`.
+Lancez le serveur Relate depuis la racine du dépôt et laissez ce terminal ouvert. Relate écoute sur le port HTTP `7474` et crée un fichier d’identification `data/civilgraph-demo-v3.auth-token`.
 
 ```bash
-relate serve --database ./data/civilgraph-demo-v2 --http 7474
+relate serve --database ./data/civilgraph-demo-v3 --http 7474
 ```
 
 Dans un deuxième terminal, créez l’environnement Python et installez le backend. Python 3.12 est utilisé par la CI du dépôt.
@@ -92,7 +92,7 @@ Dans `.env`, adaptez `RELATE_AUTH_FILE` pour qu’il pointe vers le fichier de j
 ```dotenv
 RELATE_URL=http://127.0.0.1:7474
 RELATE_NAMESPACE=neo4j
-RELATE_AUTH_FILE=./data/civilgraph-demo-v2.auth-token
+RELATE_AUTH_FILE=./data/civilgraph-demo-v3.auth-token
 CIVILGRAPH_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
@@ -110,7 +110,7 @@ npm ci
 npm run dev
 ```
 
-Ouvrez <http://127.0.0.1:5173>. Vérifiez la connexion à Relate sur <http://127.0.0.1:8000/api/health>. Avec le seed neuf, la réponse doit indiquer `"status":"ok"`, `"relate":"connected"`, `"node_count":80` et `"relationship_count":189`.
+Ouvrez <http://127.0.0.1:5173>. Vérifiez la connexion à Relate sur <http://127.0.0.1:8000/api/health>. Avec le seed neuf, la réponse doit indiquer `"status":"ok"`, `"relate":"connected"`, `"node_count":89` et `"relationship_count":195`.
 
 ## Évaluation multicritère
 
@@ -158,4 +158,4 @@ L’explorateur propose un layout déterministe par communautés, la recherche a
 
 ## Déclaration d’utilisation de l’IA
 
-La déclaration complète, en anglais et prête à coller sur Devpost, se trouve dans [`docs/DEVPOST_AI_DISCLOSURE.md`](docs/DEVPOST_AI_DISCLOSURE.md). Elle couvre les contributions de ChatGPT et Manus, la génération du seed synthétique et l’absence d’appel à un modèle d’IA dans l’application à l’exécution.
+La déclaration complète, en anglais et prête à coller sur Devpost, se trouve dans [`docs/DEVPOST_AI_DISCLOSURE.md`](docs/DEVPOST_AI_DISCLOSURE.md). Elle couvre les contributions de ChatGPT et Manus, la génération du seed et l’absence d’appel à un modèle d’IA dans l’application à l’exécution.

@@ -31,6 +31,7 @@ export function computeHybridLayout(
     Module: { x: 420, y: 420 },
     Dataset: { x: -800, y: 430 },
     Criterion: { x: 820, y: 470 },
+    EvidenceSource: { x: 820, y: 820 },
   };
 
   const points = nodes.map((node, index) => {

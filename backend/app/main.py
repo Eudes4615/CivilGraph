@@ -162,7 +162,11 @@ async def knowledge_graph(request: Request):
         name = str(node_properties.get("name") or "Sans nom")
         public_properties = {
             key: node_properties[key]
-            for key in ("name", "description", "category", "direction", "weight", "unit")
+            for key in (
+                "name", "description", "category", "direction", "weight", "unit",
+                "url", "title", "organization", "publication_date", "evidence_status",
+                "repair_evidence_status",
+            )
             if key in node_properties
         }
 
@@ -195,6 +199,14 @@ async def knowledge_graph(request: Request):
                     edge["score"] = score
             except OverflowError:
                 pass
+        relationship_properties = properties(row, "relationship_properties")
+        for key in (
+            "scope", "limitation", "evidence_title", "evidence_organization",
+            "evidence_url", "evidence_source", "evidence_status",
+        ):
+            value = relationship_properties.get(key)
+            if isinstance(value, str) and value:
+                edge[key] = value
         edges.append(edge)
 
     return {
@@ -217,13 +229,15 @@ async def fetch_pathologies(client: RelateClient):
         client.query(
             "MATCH (p:Pathology) "
             "RETURN p.name AS name, "
-            "p.description AS description "
+            "p.description AS description, "
+            "p.repair_evidence_status AS repair_evidence_status "
             "ORDER BY name LIMIT 100"
         ),
         client.query(
             "MATCH (p:Pathology)-[r]->(target) "
             "RETURN p.name AS pathology, "
             "type(r) AS relation, "
+            "properties(r) AS relation_properties, "
             "target.name AS target_name, "
             "target.category AS target_category "
             "ORDER BY pathology, relation, target_name LIMIT 500"
@@ -245,6 +259,7 @@ async def fetch_pathologies(client: RelateClient):
         results[name] = {
             "name": name,
             "description": row.get("description"),
+            "repair_evidence_status": row.get("repair_evidence_status"),
             "possible_causes": [],
             "investigation_methods": [],
             "possible_treatments": [],
@@ -267,6 +282,16 @@ async def fetch_pathologies(client: RelateClient):
 
         if category:
             item["category"] = str(category)
+
+        if field == "possible_treatments":
+            relation_properties = properties(row, "relation_properties")
+            for key in (
+                "scope", "limitation", "evidence_title", "evidence_organization",
+                "evidence_url", "evidence_source", "evidence_status",
+            ):
+                value = relation_properties.get(key)
+                if isinstance(value, str) and value:
+                    item[key] = value
 
         bucket = results[pathology_name][field]
 

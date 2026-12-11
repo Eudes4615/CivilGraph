@@ -104,7 +104,7 @@ export default function MultiCriteriaEvaluation({
       <div className="mce-notice" role="note">
         <CircleAlert size={18} />
         <div><strong>Démonstration, pas recommandation d’ingénierie</strong>
-          <span>Les notes du seed sont fictives et servent uniquement à illustrer le calcul. Faites valider les critères et les notes par un professionnel du génie civil avant tout usage réel.</span>
+          <span>Les notes du seed sont fictives et servent uniquement à illustrer le calcul. Les sources techniques documentent des méthodes dans des contextes précis, mais ne justifient aucune note multicritère. Faites valider les critères et les performances par un professionnel du génie civil avant tout usage réel.</span>
         </div>
       </div>
 

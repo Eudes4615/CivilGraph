@@ -16,7 +16,7 @@ Les études ne consacrent pas une méthode unique comme valable pour tous les ca
 
 ## Portée des données
 
-Toutes les notes `RATED_ON` du seed CivilGraph sont des valeurs fictives écrites pour démontrer l’interface et le calcul. Elles ne proviennent ni d’un relevé de chantier ni d’une validation d’expert. Les associations entre pathologies, causes, investigations et réparations sont également illustratives. Les résultats servent uniquement à explorer l’effet des préférences. Une évaluation réelle exige des critères adaptés au projet, des échelles définies avec les parties concernées et des performances validées par un professionnel compétent.
+Toutes les notes `RATED_ON` du seed CivilGraph sont des valeurs fictives écrites pour démontrer l’interface et le calcul. Elles ne proviennent ni d’un relevé de chantier ni d’une validation d’expert. Les liens entre pathologies et réparations renvoient à des documents techniques dans les contextes explicités; ils ne valident pas les notes multicritères. Les associations de causes et de méthodes d’investigation restent illustratives. Les résultats servent uniquement à explorer l’effet des préférences. Une évaluation réelle exige des critères adaptés au projet, des échelles définies avec les parties concernées et des performances validées par un professionnel compétent.
 
 ## Références
 
