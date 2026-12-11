@@ -1,4 +1,4 @@
-﻿# Enrichissement idempotent de la base CivilGraph : +29 noeuds, +43 relations.
+﻿# Enrichissement idempotent de la base CivilGraph : +39 noeuds, +73 relations.
 # A executer depuis C:\dev\civilgraph avec Relate demarre en mode ecriture.
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = 'C:\dev\civilgraph'
@@ -40,8 +40,8 @@ Write-Host 'Verification de la base avant enrichissement...' -ForegroundColor Cy
 $beforeNodes = Get-Count 'MATCH (n) RETURN count(n) AS total_nodes'
 $beforeRels = Get-Count 'MATCH ()-[r]->() RETURN count(r) AS total_relationships'
 Write-Host "Etat actuel : $beforeNodes noeuds ; $beforeRels relations."
-if ($beforeNodes -lt 23 -or $beforeNodes -gt 52 -or $beforeRels -lt 20 -or $beforeRels -gt 63) {
-    throw 'Les compteurs ne correspondent pas a la base attendue (23/20 au depart, 52/63 a la cible). Aucune importation lancee.'
+if ($beforeNodes -lt 23 -or $beforeNodes -gt 62 -or $beforeRels -lt 20 -or $beforeRels -gt 93) {
+    throw 'Les compteurs ne correspondent pas a la base attendue (23/20 au depart, 62/93 a la cible). Aucune importation lancee.'
 }
 
 # 7 nouvelles pathologies
@@ -79,7 +79,7 @@ $methods = @(
 )
 
 # 7 nouvelles solutions
-solutions = @(
+$solutions = @(
     @{ name = 'Reprofilage au mortier structurel'; description = "Reconstitution locale du profil et de la section au moyen d'un mortier adapté au support et à l'exposition." },
     @{ name = 'Renforcement par fibre de carbone (PRFC)'; description = "Renforcement par composites en fibres de carbone, à dimensionner après diagnostic structural." },
     @{ name = 'Barrière étanche contre remontées capillaires'; description = "Dispositif destiné à limiter la migration capillaire de l'humidité, après identification de son origine." },
@@ -89,8 +89,133 @@ solutions = @(
     @{ name = 'Inhibiteur de corrosion migratoire'; description = "Produit de protection contre la corrosion dont l'emploi dépend de l'état du béton et des armatures." }
 )
 
+# Extension du catalogue : 5 pathologies, 3 causes, 1 méthode et 1 solution.
+$extraPathologies = @(
+    @{ name = 'Corrosion des armatures'; description = "Altération des armatures pouvant réduire leur section et provoquer des désordres du béton." },
+    @{ name = 'Tassement différentiel'; description = "Déplacement différentiel d'une partie de l'ouvrage pouvant générer fissures et déformations." },
+    @{ name = 'Infiltration en toiture'; description = "Pénétration d'eau par la couverture ou les points singuliers de l'enveloppe." },
+    @{ name = 'Dégradation des joints'; description = "Perte d'étanchéité ou de fonctionnalité des joints entre éléments de construction." },
+    @{ name = 'Désordres de façade'; description = "Altérations visibles de l'enveloppe extérieure nécessitant une analyse du support et des apports d'eau." }
+)
+$extraCauses = @(
+    @{ name = 'Carbonatation du béton'; description = "Évolution physico-chimique pouvant favoriser la corrosion des armatures." },
+    @{ name = "Défaut d'étanchéité"; description = "Rupture ou vieillissement d'un dispositif de protection contre les infiltrations." },
+    @{ name = 'Mouvement du sol'; description = "Variation ou déplacement du terrain pouvant affecter les fondations et les éléments porteurs." }
+)
+$extraMethods = @(
+    @{ name = 'Mesure de potentiel de corrosion'; description = "Mesure électrochimique à interpréter avec le contexte, l'humidité et les autres observations." }
+)
+$extraSolutions = @(
+    @{ name = 'Protection cathodique'; description = "Dispositif de maîtrise de la corrosion à dimensionner après diagnostic et étude de compatibilité." }
+)
+
 Write-Host 'Creation idempotente des nouveaux noeuds...' -ForegroundColor Cyan
 $nodeResults = @()
 $nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:Pathology {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $pathologies }
 $nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:Cause {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $causes }
 $nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:DiagnosticMethod {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $methods }
+$nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:RepairSolution {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $solutions }
+$nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:Pathology {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $extraPathologies }
+$nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:Cause {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $extraCauses }
+$nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:DiagnosticMethod {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $extraMethods }
+$nodeResults += Invoke-RelateQuery -Statement 'UNWIND $items AS item MERGE (n:RepairSolution {name: item.name}) ON CREATE SET n.description = item.description RETURN count(n) AS processed' -Parameters @{ items = $extraSolutions }
+
+# Associations préliminaires : elles ne constituent ni un diagnostic ni une prescription.
+# Les relations sont créées avec MERGE afin de rendre le script réexécutable sans doublons.
+$causeLinks = @(
+    @{ pathology = 'Éclatement du béton'; target = 'Enrobage insuffisant des armatures' },
+    @{ pathology = 'Éclatement du béton'; target = 'Chocs thermiques et gel-dégel' },
+    @{ pathology = 'Éclatement du béton'; target = 'Cure insuffisante du béton' },
+    @{ pathology = "Décollement d'enduit"; target = 'Mauvaise préparation du support' },
+    @{ pathology = "Décollement d'enduit"; target = 'Défaut de ventilation et pont thermique' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Remontées capillaires' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Défaut de ventilation et pont thermique' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Chocs thermiques et gel-dégel' },
+    @{ pathology = 'Flèche excessive de plancher'; target = 'Surcharge ou sous-dimensionnement' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Cure insuffisante du béton' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Chocs thermiques et gel-dégel' },
+    @{ pathology = 'Alcali-reaction'; target = 'Granulats réactifs et humidité' },
+    @{ pathology = 'Alcali-reaction'; target = 'Chocs thermiques et gel-dégel' },
+    @{ pathology = 'Dégradation biologique'; target = 'Défaut de ventilation et pont thermique' },
+    @{ pathology = 'Dégradation biologique'; target = 'Remontées capillaires' }
+)
+$methodLinks = @(
+    @{ pathology = 'Éclatement du béton'; target = 'Auscultation au scléromètre' },
+    @{ pathology = 'Éclatement du béton'; target = "Mesure d'enrobage au pachomètre" },
+    @{ pathology = "Décollement d'enduit"; target = 'Thermographie infrarouge' },
+    @{ pathology = "Décollement d'enduit"; target = 'Sondage acoustique au marteau' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Thermographie infrarouge' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Carottage et essai laboratoire' },
+    @{ pathology = 'Flèche excessive de plancher'; target = 'Nivellement de précision' },
+    @{ pathology = 'Flèche excessive de plancher'; target = 'Auscultation ultrasonique' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Auscultation au scléromètre' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Carottage et essai laboratoire' },
+    @{ pathology = 'Alcali-reaction'; target = 'Carottage et essai laboratoire' },
+    @{ pathology = 'Alcali-reaction'; target = 'Auscultation ultrasonique' },
+    @{ pathology = 'Dégradation biologique'; target = 'Thermographie infrarouge' },
+    @{ pathology = 'Dégradation biologique'; target = 'Carottage et essai laboratoire' }
+)
+$solutionLinks = @(
+    @{ pathology = 'Éclatement du béton'; target = 'Reprofilage au mortier structurel' },
+    @{ pathology = 'Éclatement du béton'; target = 'Inhibiteur de corrosion migratoire' },
+    @{ pathology = "Décollement d'enduit"; target = "Réfection complète de l'enduit" },
+    @{ pathology = "Décollement d'enduit"; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Barrière étanche contre remontées capillaires' },
+    @{ pathology = 'Efflorescences et salpêtre'; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Flèche excessive de plancher'; target = 'Renforcement par fibre de carbone (PRFC)' },
+    @{ pathology = 'Flèche excessive de plancher'; target = 'Reprise en sous-œuvre' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Reprofilage au mortier structurel' },
+    @{ pathology = 'Faïençage et retrait plastique'; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Alcali-reaction'; target = 'Renforcement par fibre de carbone (PRFC)' },
+    @{ pathology = 'Alcali-reaction'; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Dégradation biologique'; target = 'Réfection complète de l''enduit' },
+    @{ pathology = 'Dégradation biologique'; target = 'Hydrofugation et amélioration ventilation' }
+)
+$extraCauseLinks = @(
+    @{ pathology = 'Corrosion des armatures'; target = 'Carbonatation du béton' },
+    @{ pathology = 'Corrosion des armatures'; target = 'Enrobage insuffisant des armatures' },
+    @{ pathology = 'Tassement différentiel'; target = 'Mouvement du sol' },
+    @{ pathology = 'Tassement différentiel'; target = 'Surcharge ou sous-dimensionnement' },
+    @{ pathology = 'Infiltration en toiture'; target = "Défaut d'étanchéité" },
+    @{ pathology = 'Infiltration en toiture'; target = 'Défaut de ventilation et pont thermique' },
+    @{ pathology = 'Dégradation des joints'; target = "Défaut d'étanchéité" },
+    @{ pathology = 'Dégradation des joints'; target = 'Chocs thermiques et gel-dégel' },
+    @{ pathology = 'Désordres de façade'; target = 'Mauvaise préparation du support' },
+    @{ pathology = 'Désordres de façade'; target = "Défaut d'étanchéité" }
+)
+$extraMethodLinks = @(
+    @{ pathology = 'Corrosion des armatures'; target = 'Mesure de potentiel de corrosion' },
+    @{ pathology = 'Corrosion des armatures'; target = "Mesure d'enrobage au pachomètre" },
+    @{ pathology = 'Tassement différentiel'; target = 'Nivellement de précision' },
+    @{ pathology = 'Tassement différentiel'; target = 'Auscultation ultrasonique' },
+    @{ pathology = 'Infiltration en toiture'; target = 'Thermographie infrarouge' },
+    @{ pathology = 'Infiltration en toiture'; target = 'Sondage acoustique au marteau' },
+    @{ pathology = 'Dégradation des joints'; target = 'Inspection visuelle' },
+    @{ pathology = 'Dégradation des joints'; target = 'Thermographie infrarouge' },
+    @{ pathology = 'Désordres de façade'; target = 'Inspection visuelle' },
+    @{ pathology = 'Désordres de façade'; target = 'Thermographie infrarouge' }
+)
+$extraSolutionLinks = @(
+    @{ pathology = 'Corrosion des armatures'; target = 'Protection cathodique' },
+    @{ pathology = 'Corrosion des armatures'; target = 'Inhibiteur de corrosion migratoire' },
+    @{ pathology = 'Tassement différentiel'; target = 'Reprise en sous-œuvre' },
+    @{ pathology = 'Tassement différentiel'; target = 'Renforcement par fibre de carbone (PRFC)' },
+    @{ pathology = 'Infiltration en toiture'; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Infiltration en toiture'; target = 'Barrière étanche contre remontées capillaires' },
+    @{ pathology = 'Dégradation des joints'; target = 'Réfection complète de l''enduit' },
+    @{ pathology = 'Dégradation des joints'; target = 'Hydrofugation et amélioration ventilation' },
+    @{ pathology = 'Désordres de façade'; target = 'Réfection complète de l''enduit' },
+    @{ pathology = 'Désordres de façade'; target = 'Protection cathodique' }
+)
+
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:Cause {name: item.target}) MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(target) RETURN count(*) AS processed' -Parameters @{ items = $causeLinks } | Out-Null
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:DiagnosticMethod {name: item.target}) MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(target) RETURN count(*) AS processed' -Parameters @{ items = $methodLinks } | Out-Null
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:RepairSolution {name: item.target}) MERGE (p)-[:POSSIBLE_TREATMENT]->(target) RETURN count(*) AS processed' -Parameters @{ items = $solutionLinks } | Out-Null
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:Cause {name: item.target}) MERGE (p)-[:MAY_BE_ASSOCIATED_WITH]->(target) RETURN count(*) AS processed' -Parameters @{ items = $extraCauseLinks } | Out-Null
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:DiagnosticMethod {name: item.target}) MERGE (p)-[:CAN_BE_INVESTIGATED_BY]->(target) RETURN count(*) AS processed' -Parameters @{ items = $extraMethodLinks } | Out-Null
+Invoke-RelateQuery -Statement 'UNWIND $items AS item MATCH (p:Pathology {name: item.pathology}), (target:RepairSolution {name: item.target}) MERGE (p)-[:POSSIBLE_TREATMENT]->(target) RETURN count(*) AS processed' -Parameters @{ items = $extraSolutionLinks } | Out-Null
+
+$afterNodes = Get-Count 'MATCH (n) RETURN count(n) AS total_nodes'
+$afterRels = Get-Count 'MATCH ()-[r]->() RETURN count(r) AS total_relationships'
+Write-Host "Enrichissement terminé : $afterNodes noeuds ; $afterRels relations." -ForegroundColor Green
+Write-Host '73 associations préliminaires ont été créées ; elles doivent être validées par un expert métier.' -ForegroundColor Yellow

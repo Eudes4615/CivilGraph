@@ -1,6 +1,6 @@
 ﻿import os
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -15,6 +15,11 @@ class RelateClient:
         username: str,
         password: str,
     ):
+        parsed_url = urlparse(url)
+        if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+            raise RelateError("RELATE_URL doit être une URL HTTP(S) valide.")
+        if not namespace or any(char.isspace() for char in namespace):
+            raise RelateError("RELATE_NAMESPACE est invalide.")
         self.namespace = namespace
         self.http = httpx.AsyncClient(
             base_url=url.rstrip("/"),
@@ -83,6 +88,12 @@ class RelateClient:
 
         if not isinstance(fields, list) or not isinstance(values, list):
             raise RelateError("Structure des resultats Relate invalide.")
+
+        if not all(isinstance(field, str) for field in fields):
+            raise RelateError("Champs Relate invalides.")
+
+        if any(not isinstance(row, list) or len(row) != len(fields) for row in values):
+            raise RelateError("Lignes Relate invalides.")
 
         return [
             dict(zip(fields, row))
