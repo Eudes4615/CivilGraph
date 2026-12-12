@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: civilgraph
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: RELATE_URL
+        value: http://127.0.0.1:7474
+      - key: RELATE_NAMESPACE
+        value: neo4j
+      - key: RELATE_AUTH_FILE
+        value: /app/data/civilgraph-demo-v3.auth-token
+      - key: CIVILGRAPH_CORS_ORIGINS
+        value: '*'

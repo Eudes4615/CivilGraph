@@ -29,6 +29,12 @@ Le script écoute sur toutes les interfaces (`0.0.0.0`) pour fonctionner derriè
 
 Pour arrêter les services, appuyez sur `Ctrl+C` dans le terminal du script.
 
+## Déploiement public permanent
+
+Le dépôt contient aussi une configuration Render prête à l’emploi (`Dockerfile`, `deploy/render-entrypoint.sh` et `render.yaml`). Elle compile le frontend React, installe Relate, démarre le store local et fait servir le frontend compilé par FastAPI sur la même URL HTTPS. Le port Relate `7474` reste interne au conteneur.
+
+Dans Render, choisissez **New > Blueprint**, connectez le dépôt GitHub et sélectionnez `render.yaml`. Utilisez un service web Docker avec un plan payant disposant d’un disque persistant si le store doit accepter des écritures. Pour cette démo en lecture seule, le store versionné est également recréé à partir du dépôt lors d’un redéploiement. Le health check est `/api/health`.
+
 ## Comptes du graphe
 
 Le socle du projet a été rapporté comme comportant 53 nœuds. Le dépôt publie maintenant un seed de démonstration élargi et reproductible qui crée **89 nœuds et 195 relations** dans une base Relate neuve. Ce seed est distinct de la base de travail historique. Les associations causes-investigations et les notes sont synthétiques. Les liens de réparation portent des sources techniques et leurs contextes d’application.
