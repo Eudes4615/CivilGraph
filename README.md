@@ -33,7 +33,7 @@ Pour arrêter les services, appuyez sur `Ctrl+C` dans le terminal du script.
 
 Le dépôt contient aussi une configuration Render prête à l’emploi (`Dockerfile`, `deploy/render-entrypoint.sh` et `render.yaml`). Elle compile le frontend React, installe Relate, démarre le store local et fait servir le frontend compilé par FastAPI sur la même URL HTTPS. Le port Relate `7474` reste interne au conteneur.
 
-Dans Render, choisissez **New > Blueprint**, connectez le dépôt GitHub et sélectionnez `render.yaml`. Utilisez un service web Docker avec un plan payant disposant d’un disque persistant si le store doit accepter des écritures. Pour cette démo en lecture seule, le store versionné est également recréé à partir du dépôt lors d’un redéploiement. Le health check est `/api/health`.
+Dans Render, choisissez **New > Blueprint**, connectez le dépôt GitHub et sélectionnez `render.yaml`. Le Blueprint utilise le plan gratuit pour cette démo en lecture seule. Ce plan peut mettre le service en veille après une période sans trafic et son système de fichiers est temporaire; le store versionné est donc recréé à partir du dépôt au redémarrage. Le health check est `/api/health`. Pour une disponibilité plus régulière, un moniteur HTTP gratuit peut visiter cette route toutes les 5 à 10 minutes, sans jamais modifier les données.
 
 ## Comptes du graphe
 
