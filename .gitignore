@@ -8,6 +8,11 @@ __pycache__/
 .ruff_cache/
 data/
 data-backup-*/
+!data/
+!data/civilgraph-demo.cypher
+!data/civilgraph-demo-v3/
+!data/civilgraph-demo-v3/**
+data/civilgraph-demo-v3.auth-token
 node_modules/
 frontend/dist/
 # Base Relate locale et sauvegardes
@@ -17,6 +22,7 @@ backups/
 
 # Journaux et diagnostics locaux
 *.log
+!data/civilgraph-demo-v3/wal/00000002.log
 diagnostic*.txt
 
 # Fichiers d'environnement locaux

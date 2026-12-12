@@ -1,0 +1,58 @@
+{
+  "format_version": 9,
+  "next_node_id": 89,
+  "next_rel_id": 195,
+  "checkpoint_lsn": 284,
+  "commit_ts": 284,
+  "node_parts": [
+    {
+      "path": "nodes/0-262144-7f80d4dd43c855a4e8526904e63afc92.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 89,
+      "bytes": 9660
+    }
+  ],
+  "rel_parts": [
+    {
+      "path": "relationships/0-262144-8ec7d03a5eab11ee66248bd898c07d09.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 195,
+      "bytes": 7540
+    }
+  ],
+  "bytes_per_node": 108.53932584269663,
+  "bytes_per_rel": 38.666666666666664,
+  "codec": "parquet",
+  "indexes": [],
+  "constraints": [],
+  "theater": {
+    "databases": {
+      "neo4j": [
+        25,
+        false
+      ],
+      "system": [
+        25,
+        false
+      ],
+      "system_ontologies": [
+        25,
+        false
+      ]
+    },
+    "index_details": {},
+    "index_options": {},
+    "graph_types": {},
+    "current_graph_type": {
+      "node_types": [],
+      "edge_types": [],
+      "constraints": [],
+      "drop_constraint_names": []
+    },
+    "derived_constraints": {}
+  },
+  "query_engine": "in-memory",
+  "write_engine": "local"
+}

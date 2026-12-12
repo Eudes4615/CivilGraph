@@ -10,6 +10,23 @@ CivilGraph est une application de connaissance et d’exploration des pathologie
 - **React, TypeScript et React Flow** fournissent le tableau de bord, le catalogue des pathologies et l’explorateur du graphe.
 - **MultiCriteriaEvaluation** classe les solutions à partir de critères, de notes et de poids explicites. Le calcul s’exécute dans le navigateur; aucun modèle d’IA n’est appelé à l’exécution.
 
+## Parcours juge rapide
+
+CivilGraph utilise Relate en **mode directory**. Le store persistant de démonstration est versionné dans `data/civilgraph-demo-v3/`; le seed reproductible se trouve dans `data/civilgraph-demo.cypher`. Le fichier `data/civilgraph-demo-v3.auth-token` est généré localement au démarrage et n’est jamais versionné.
+
+Sur Linux ou macOS, après avoir installé Relate, Python 3, Node.js et npm, lancez depuis la racine du dépôt :
+
+```bash
+git clone https://github.com/Eudes4615/CivilGraph.git
+cd CivilGraph
+chmod +x scripts/judge-quick-start.sh
+./scripts/judge-quick-start.sh
+```
+
+Le script initialise le store si nécessaire, crée l’environnement Python, démarre Relate et l’API FastAPI, installe les dépendances frontend puis lance l’interface. Ouvrez ensuite <http://127.0.0.1:5173>. La connexion et les comptes du graphe sont visibles sur <http://127.0.0.1:8000/api/health>; la réponse attendue contient `"status":"ok"`, `"relate":"connected"`, `"node_count":89` et `"relationship_count":195`.
+
+Pour arrêter les services, appuyez sur `Ctrl+C` dans le terminal du script.
+
 ## Comptes du graphe
 
 Le socle du projet a été rapporté comme comportant 53 nœuds. Le dépôt publie maintenant un seed de démonstration élargi et reproductible qui crée **89 nœuds et 195 relations** dans une base Relate neuve. Ce seed est distinct de la base de travail historique. Les associations causes-investigations et les notes sont synthétiques. Les liens de réparation portent des sources techniques et leurs contextes d’application.
