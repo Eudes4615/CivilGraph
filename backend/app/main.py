@@ -8,12 +8,13 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.relate_client import RelateClient, RelateError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 load_dotenv(PROJECT_ROOT / ".env")
 
 logger = logging.getLogger("civilgraph")
@@ -94,6 +95,9 @@ def properties(row: dict, key: str) -> dict:
 
 @app.get("/")
 async def root():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
     return {
         "application": "CivilGraph",
         "api_version": "0.2.0",
@@ -316,7 +320,6 @@ async def get_pathology(pathology_name: str, request: Request):
     raise HTTPException(status_code=404, detail="Pathologie inconnue.")
 
 
-FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 if FRONTEND_DIST.is_dir():
     app.mount(
         "/",
