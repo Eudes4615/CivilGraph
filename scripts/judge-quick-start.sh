@@ -13,6 +13,7 @@ command -v npm >/dev/null 2>&1 || { echo "Node.js et npm sont requis." >&2; exit
 
 STORE_DIR="${CIVILGRAPH_STORE_DIR:-$ROOT_DIR/data/civilgraph-demo-v3}"
 AUTH_FILE="$ROOT_DIR/data/civilgraph-demo-v3.auth-token"
+BIND_HOST="${CIVILGRAPH_BIND_HOST:-0.0.0.0}"
 
 if [[ ! -f "$STORE_DIR/manifest.json" ]]; then
   echo "Initialisation du store Relate dans $STORE_DIR"
@@ -68,7 +69,7 @@ for _ in {1..40}; do
 done
 [[ -f "$AUTH_FILE" ]] || { cat .civilgraph-relate.log >&2; exit 1; }
 
-python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 > .civilgraph-backend.log 2>&1 &
+python -m uvicorn app.main:app --app-dir backend --host "$BIND_HOST" --port 8000 > .civilgraph-backend.log 2>&1 &
 BACKEND_PID=$!
 for _ in {1..40}; do
   if curl -fsS http://127.0.0.1:8000/api/health >/tmp/civilgraph-health.json 2>/dev/null; then break; fi
@@ -85,6 +86,6 @@ printf 'CivilGraph est prêt. Ouvrez http://127.0.0.1:5173\n'
 printf 'API : http://127.0.0.1:8000/docs\n'
 printf 'Santé : http://127.0.0.1:8000/api/health\n'
 printf 'Ctrl+C arrête les trois services.\n\n'
-(cd frontend && npm run dev -- --host 127.0.0.1) &
+(cd frontend && npm run dev -- --host "$BIND_HOST") &
 FRONTEND_PID=$!
 wait "$FRONTEND_PID"

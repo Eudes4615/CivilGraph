@@ -25,6 +25,8 @@ chmod +x scripts/judge-quick-start.sh
 
 Le script initialise le store si nécessaire, crée l’environnement Python, démarre Relate et l’API FastAPI, installe les dépendances frontend puis lance l’interface. Ouvrez ensuite <http://127.0.0.1:5173>. La connexion et les comptes du graphe sont visibles sur <http://127.0.0.1:8000/api/health>; la réponse attendue contient `"status":"ok"`, `"relate":"connected"`, `"node_count":89` et `"relationship_count":195`.
 
+Le script écoute sur toutes les interfaces (`0.0.0.0`) pour fonctionner derrière un proxy de démonstration. Pour un lancement strictement local, utilisez `CIVILGRAPH_BIND_HOST=127.0.0.1 ./scripts/judge-quick-start.sh`.
+
 Pour arrêter les services, appuyez sur `Ctrl+C` dans le terminal du script.
 
 ## Comptes du graphe
